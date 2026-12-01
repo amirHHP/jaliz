@@ -98,26 +98,28 @@ export const metadata: Metadata = {
   },
 };
 
+const SITE_URL = getCanonicalSiteUrl();
+
 const organizationJsonLd = {
   "@context": "https://schema.org",
   "@graph": [
     {
       "@type": "Organization",
-      "@id": "https://jalizapp.ir/#organization",
+      "@id": `${SITE_URL}/#organization`,
       name: "جالیز | Jaliz",
-      url: "https://jalizapp.ir",
-      logo: "https://jalizapp.ir/icons/icon-512x512.png",
+      url: SITE_URL,
+      logo: `${SITE_URL}/icons/icon-512x512.png`,
       description:
         "پلتفرم هوشمند مراقبت از گیاهان آپارتمانی، یادآور آبیاری، تشخیص آنلاین آفت و بازارچه تخصصی گل و گیاه.",
       sameAs: ["https://cafebazaar.ir/app/ir.noxte.jaliz.twa"],
     },
     {
       "@type": "WebSite",
-      "@id": "https://jalizapp.ir/#website",
-      url: "https://jalizapp.ir",
+      "@id": `${SITE_URL}/#website`,
+      url: SITE_URL,
       name: "جالیز",
       publisher: {
-        "@id": "https://jalizapp.ir/#organization",
+        "@id": `${SITE_URL}/#organization`,
       },
     },
   ],

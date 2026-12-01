@@ -51,11 +51,11 @@ describe("zarinpal client", () => {
     delete process.env.ZARINPAL_CALLBACK_BASE_URL
 
     const { getSiteUrl, getPaymentGatewayBaseUrl, getPaymentCallbackUrl } = await import("@/lib/zarinpal")
-    expect(getSiteUrl()).toBe("https://jalizapp.ir")
+    expect(getSiteUrl()).toBe("https://www.jalizapp.ir")
 
     // In tests NODE_ENV === 'test', so it returns getSiteUrl() unless explicitly set
-    expect(getPaymentGatewayBaseUrl()).toBe("https://jalizapp.ir")
-    expect(getPaymentCallbackUrl()).toBe("https://jalizapp.ir/payments/callback")
+    expect(getPaymentGatewayBaseUrl()).toBe("https://www.jalizapp.ir")
+    expect(getPaymentCallbackUrl()).toBe("https://www.jalizapp.ir/payments/callback")
 
     // If explicit gateway URL is provided
     process.env.PAYMENT_GATEWAY_URL = "https://jaliz.noxte.ir"

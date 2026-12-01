@@ -1,9 +1,11 @@
 /**
  * Canonical public site URL used across SEO, Sitemaps, Robots, and Structured Data.
- * Always resolves to the official public production domain (https://jalizapp.ir).
- * Strictly guards against accidental leaks of payment gateway proxy domains (e.g. jaliz.noxte.ir)
- * or legacy development/internal domains in server environment variables.
+ * Always resolves to the official public production domain (https://www.jalizapp.ir).
+ * Strictly guards against accidental leaks of payment gateway proxy domains (e.g. jaliz.noxte.ir),
+ * bare apex/non-HTTPS variants that 308-redirect to www, or legacy development/internal domains.
  */
+const CANONICAL_PRODUCTION_URL = "https://www.jalizapp.ir"
+
 export function getCanonicalSiteUrl(): string {
   const fromEnv = process.env.NEXT_PUBLIC_SITE_URL?.trim()
   if (
@@ -20,9 +22,16 @@ export function getCanonicalSiteUrl(): string {
     ) {
       return fromEnv.replace(/\/$/, "")
     }
-    return "https://jalizapp.ir"
+    return CANONICAL_PRODUCTION_URL
   }
-  return fromEnv.replace(/\/$/, "")
+  const normalized = fromEnv.replace(/\/$/, "")
+  if (
+    /^https?:\/\/jalizapp\.ir$/i.test(normalized) ||
+    /^http:\/\/www\.jalizapp\.ir$/i.test(normalized)
+  ) {
+    return CANONICAL_PRODUCTION_URL
+  }
+  return normalized
 }
 
 export const CANONICAL_SITE_URL = getCanonicalSiteUrl()

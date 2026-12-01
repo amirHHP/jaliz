@@ -1,4 +1,7 @@
 import type { Metadata } from "next"
+import { getCanonicalSiteUrl } from "@/lib/siteUrl"
+
+const SITE_URL = getCanonicalSiteUrl()
 
 export const metadata: Metadata = {
   title: "تشخیص آنلاین بیماری و آفت گیاهان آپارتمانی با هوش مصنوعی (رایگان)",
@@ -22,7 +25,7 @@ export const metadata: Metadata = {
       "با یک عکس، نوع بیماری و آفت گیاه آپارتمانی‌تان را در چند ثانیه رایگان تشخیص دهید و روش درمان را دریافت کنید.",
     type: "website",
     locale: "fa_IR",
-    url: "https://jalizapp.ir/plants/diagnose",
+    url: `${SITE_URL}/plants/diagnose`,
   },
   twitter: {
     card: "summary_large_image",
