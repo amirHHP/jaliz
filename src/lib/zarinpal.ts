@@ -119,10 +119,17 @@ export function zarinpalErrorMessageFa(code: number, fallback: string): string {
   }
 }
 
+const ZARINPAL_REQUEST_TIMEOUT_MS = 15_000
+
 async function postZarinpal<T>(
   url: string,
   body: Record<string, unknown>,
 ): Promise<ZarinpalEnvelope<T>> {
+  const signal =
+    typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
+      ? AbortSignal.timeout(ZARINPAL_REQUEST_TIMEOUT_MS)
+      : undefined
+
   const res = await fetch(url, {
     method: "POST",
     headers: {
@@ -131,6 +138,7 @@ async function postZarinpal<T>(
     },
     body: JSON.stringify(body),
     cache: "no-store",
+    ...(signal ? { signal } : {}),
   })
 
   let json: ZarinpalEnvelope<T>

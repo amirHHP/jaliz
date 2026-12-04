@@ -6,7 +6,7 @@ import { getCanonicalSiteUrl } from "@/lib/siteUrl"
 const SITE_URL = getCanonicalSiteUrl()
 
 export const metadata: Metadata = {
-  title: "دانشنامه و راهنمای جامع گیاهان آپارتمانی | جالیز",
+  title: "دانشنامه و راهنمای جامع گیاهان آپارتمانی",
   description:
     "شناسنامه تخصصی و راهنمای جامع نگهداری محبوب‌ترین گیاهان آپارتمانی: جدول آبیاری، نیاز نوری، ترکیب خاک، امنیت برای حیوانات خانگی و حل مشکلات رایج در دانشنامه جالیز.",
   keywords: [
@@ -34,12 +34,14 @@ export const metadata: Metadata = {
     type: "website",
     locale: "fa_IR",
     siteName: "جالیز | دانشنامه گیاهان",
+    images: ["/screenshots/desktop.png"],
   },
   twitter: {
     card: "summary_large_image",
     title: "دانشنامه و راهنمای جامع گیاهان آپارتمانی | جالیز",
     description:
       "شناسنامه تخصصی و راهنمای جامع نگهداری محبوب‌ترین گیاهان آپارتمانی در دانشنامه جالیز.",
+    images: ["/screenshots/desktop.png"],
   },
 }
 

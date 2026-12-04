@@ -65,6 +65,21 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        source: "/:path*",
+        has: [
+          {
+            type: "host",
+            value: "jaliz.noxte.ir",
+          },
+        ],
+        headers: [
+          {
+            key: "X-Robots-Tag",
+            value: "noindex, nofollow",
+          },
+        ],
+      },
     ];
   },
   redirects: async () => {

@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { CheckCircle2, ImageIcon, MapPin, ShoppingBag } from "lucide-react"
 
 import { Listing } from "@/lib/marketplace"
@@ -24,6 +25,21 @@ export function ListingCard({ listing, ownerName, onClick }: ListingCardProps) {
   const { addItem, isItemInCart } = useCart()
   const inCart = isItemInCart(listing.id)
   const isCompleted = listing.status === "completed"
+  const detailHref = `/marketplace/${listing.id}`
+
+  const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (
+      onClick &&
+      !e.metaKey &&
+      !e.ctrlKey &&
+      !e.shiftKey &&
+      !e.altKey &&
+      e.button === 0
+    ) {
+      e.preventDefault()
+      onClick()
+    }
+  }
 
   const priceLine =
     listing.mode === "sell" && typeof listing.price === "number"
@@ -35,19 +51,23 @@ export function ListingCard({ listing, ownerName, onClick }: ListingCardProps) {
         : t("mp_mode_free" as never)
 
   return (
-    <button
-      type="button"
-      onClick={onClick}
+    <article
       className={`group text-start relative overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col ${
         isCompleted ? "opacity-75" : ""
       }`}
     >
-      <div className="relative w-full aspect-[4/5] bg-slate-100 dark:bg-slate-700 overflow-hidden">
+      <Link
+        href={detailHref}
+        onClick={handleLinkClick}
+        className="block relative w-full aspect-[4/5] bg-slate-100 dark:bg-slate-700 overflow-hidden"
+      >
         {listing.image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={listing.image}
             alt={listing.title}
+            loading="lazy"
+            decoding="async"
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
         ) : (
@@ -59,7 +79,6 @@ export function ListingCard({ listing, ownerName, onClick }: ListingCardProps) {
           </div>
         )}
 
-
         {isCompleted && (
           <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center">
             <span className="inline-flex items-center gap-1.5 bg-card text-emerald-700 dark:text-emerald-400 text-xs font-bold uppercase tracking-wider px-3 py-1.5 rounded-full shadow-md">
@@ -68,11 +87,17 @@ export function ListingCard({ listing, ownerName, onClick }: ListingCardProps) {
             </span>
           </div>
         )}
-      </div>
+      </Link>
 
       <div className="p-3 sm:p-4 grow flex flex-col">
         <h3 className="font-semibold text-xs sm:text-sm md:text-base text-card-foreground line-clamp-1">
-          {listing.title}
+          <Link
+            href={detailHref}
+            onClick={handleLinkClick}
+            className="hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors"
+          >
+            {listing.title}
+          </Link>
         </h3>
         <p className="mt-1 text-[11px] sm:text-sm text-muted line-clamp-2 leading-relaxed">
           {listing.description}
@@ -122,6 +147,6 @@ export function ListingCard({ listing, ownerName, onClick }: ListingCardProps) {
           </p>
         )}
       </div>
-    </button>
+    </article>
   )
 }

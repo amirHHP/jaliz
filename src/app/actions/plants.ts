@@ -9,6 +9,7 @@ import prisma from "@/lib/prisma";
 import { getSessionUserId } from "@/app/actions/auth";
 import { userHasActiveSubscription } from "@/lib/subscription-status";
 import { calculateWateringStreak } from "@/lib/gamification";
+import { buildMediaImageRef, isMediaImageRef } from "@/lib/media-image";
 
 const MAX_STATUS_LOG_ADVICE_CHARS = 80_000;
 const MAX_STATUS_LOG_IMAGE_CHARS = 550_000;
@@ -24,18 +25,94 @@ function asDbString(value: unknown, maxLen: number): string | null {
   return t.length > maxLen ? t.slice(0, maxLen) : t;
 }
 
+const plantListSelect = {
+  id: true,
+  userId: true,
+  name: true,
+  type: true,
+  locationType: true,
+  lightExposure: true,
+  potType: true,
+  growingMedium: true,
+  hasDrainage: true,
+  lastWatered: true,
+  nextWateringDate: true,
+  wateringInterval: true,
+  recentlyReplanted: true,
+  lastSoilChange: true,
+  health: true,
+  careTips: true,
+  wateringTips: true,
+  createdAt: true,
+} as const;
+
+async function fetchPlantImageRefs(userId: string): Promise<Map<string, string>> {
+  const map = new Map<string, string>();
+  if (typeof (prisma as { $queryRaw?: unknown }).$queryRaw === "function") {
+    try {
+      const rows = await prisma.$queryRaw<Array<{ id: string; imageRef: string | null }>>`
+        SELECT
+          "id",
+          CASE
+            WHEN "image" IS NULL OR "image" = '' THEN NULL
+            WHEN "image" LIKE 'data:%' THEN (
+              '/media/plants/' || "id" || '?v=' || length("image") || '_' ||
+              replace(replace(replace(substr("image", -12), '+', ''), '/', ''), '=', '')
+            )
+            ELSE "image"
+          END AS "imageRef"
+        FROM "UserPlant"
+        WHERE "userId" = ${userId}
+      `;
+      for (const row of rows) {
+        if (row.imageRef) map.set(row.id, row.imageRef);
+      }
+      return map;
+    } catch (err) {
+      console.warn("[plants] $queryRaw imageRef fallback:", err);
+    }
+  }
+
+  const fallbackRows = await prisma.userPlant.findMany({
+    where: { userId },
+    select: { id: true, image: true },
+  });
+  for (const row of fallbackRows) {
+    const ref = buildMediaImageRef("plants", row.id, row.image);
+    if (ref) map.set(row.id, ref);
+  }
+  return map;
+}
+
+function withMediaImageRef<T extends { id: string; image: string | null }>(row: T): T {
+  return {
+    ...row,
+    image: buildMediaImageRef("plants", row.id, row.image) ?? null,
+  };
+}
+
 export async function getUserPlantsAction(options?: { includeStatusLogs?: boolean }) {
   const userId = await getSessionUserId();
   if (!userId) return [];
 
-  const plants = await prisma.userPlant.findMany({
-    where: { userId },
-    orderBy: { createdAt: "desc" },
-    include: options?.includeStatusLogs
-      ? { statusLogs: { orderBy: { createdAt: "desc" } } }
-      : undefined,
-  });
-  return plants;
+  const [plants, imageMap] = await Promise.all([
+    prisma.userPlant.findMany({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      select: {
+        ...plantListSelect,
+        ...(options?.includeStatusLogs
+          ? { statusLogs: { orderBy: { createdAt: "desc" } } }
+          : {}),
+      },
+    }),
+    fetchPlantImageRefs(userId),
+  ]);
+
+  return plants.map((plant) => ({
+    ...plant,
+    image: imageMap.get(plant.id) ?? null,
+  }));
 }
 
 export async function getWateringLogAction(dateStr: string) {
@@ -152,7 +229,9 @@ export async function updateUserPlantAction(plantId: string, data: UpdateUserPla
     updateData.lastSoilChange = data.lastSoilChange ? new Date(data.lastSoilChange) : null;
   }
   if (data.health !== undefined) updateData.health = data.health ?? undefined;
-  if (data.image !== undefined) updateData.image = asDbString(data.image, MAX_PLANT_IMAGE_CHARS);
+  if (data.image !== undefined && !isMediaImageRef("plants", data.image)) {
+    updateData.image = asDbString(data.image, MAX_PLANT_IMAGE_CHARS);
+  }
   if (data.careTips !== undefined) updateData.careTips = asDbString(data.careTips, MAX_PLANT_TIPS_CHARS);
   if (data.wateringTips !== undefined) updateData.wateringTips = asDbString(data.wateringTips, MAX_PLANT_TIPS_CHARS);
   if (data.wateringInterval !== undefined) updateData.wateringInterval = data.wateringInterval ?? undefined;
@@ -190,10 +269,11 @@ export async function updateUserPlantAction(plantId: string, data: UpdateUserPla
     }
   }
 
-  return await prisma.userPlant.update({
+  const updated = await prisma.userPlant.update({
     where: { id: plantId, userId },
     data: updateData,
   });
+  return withMediaImageRef(updated);
 }
 
 export type CreateUserPlantInput = {
@@ -234,7 +314,7 @@ export async function createUserPlantAction(data: CreateUserPlantInput) {
   const careTipsDb = asDbString(data.careTips, MAX_PLANT_TIPS_CHARS);
   const wateringTipsDb = asDbString(data.wateringTips, MAX_PLANT_TIPS_CHARS);
 
-  return await prisma.userPlant.create({
+  const created = await prisma.userPlant.create({
     data: {
       userId,
       name,
@@ -255,6 +335,7 @@ export async function createUserPlantAction(data: CreateUserPlantInput) {
       wateringTips: wateringTipsDb,
     },
   });
+  return withMediaImageRef(created);
 }
 
 export async function getPlantLogsAction(plantId: string) {

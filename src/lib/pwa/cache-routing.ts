@@ -23,12 +23,14 @@ export function isImmutableStaticPath(pathname: string): boolean {
 
 export function isImagePath(pathname: string, destination?: string): boolean {
   if (destination === "image") return true
+  if (pathname.startsWith("/media/")) return true
   return /\.(?:png|jpe?g|gif|webp|svg|avif|ico)$/i.test(pathname)
 }
 
 export function shouldBypassCache(pathname: string, method: string): boolean {
   if (method !== "GET") return true
   if (pathname.startsWith("/api/")) return true
+  if (pathname.startsWith("/payments/")) return true
   return false
 }
 

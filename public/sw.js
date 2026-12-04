@@ -1,15 +1,15 @@
 // Jaliz Service Worker — multi-cache strategies for a more local-app feel
-const SHELL_CACHE = 'jaliz-shell-v5'
-const STATIC_CACHE = 'jaliz-static-v5'
-const PAGES_CACHE = 'jaliz-pages-v5'
-const IMAGE_CACHE = 'jaliz-images-v5'
+const SHELL_CACHE = 'jaliz-shell-v6'
+const STATIC_CACHE = 'jaliz-static-v6'
+const PAGES_CACHE = 'jaliz-pages-v6'
+const IMAGE_CACHE = 'jaliz-images-v6'
 
 const ALL_CACHES = [SHELL_CACHE, STATIC_CACHE, PAGES_CACHE, IMAGE_CACHE]
 const CACHE_PREFIX = 'jaliz-'
 
 // 8s timeout allows slow mobile/cellular networks without premature 503 errors
 const NETWORK_TIMEOUT_MS = 8000
-const MAX_IMAGE_ENTRIES = 60
+const MAX_IMAGE_ENTRIES = 200
 
 // Only static app-shell assets and offline fallback.
 // Dynamic pages like '/' are excluded to prevent caching stale unauthenticated landing page.
@@ -69,6 +69,7 @@ self.addEventListener('fetch', (event) => {
 
   if (url.origin !== self.location.origin) return
   if (url.pathname.startsWith('/api/')) return
+  if (url.pathname.startsWith('/payments/')) return
 
   // Dynamic user paths and Next.js RSC requests must never serve stale unauthenticated responses
   if (isDynamicUserPath(url.pathname) || isRscRequest(request, url)) {
@@ -118,6 +119,7 @@ function isImmutableStatic(url) {
 
 function isImageRequest(request, url) {
   if (request.destination === 'image') return true
+  if (url.pathname.startsWith('/media/')) return true
   return /\.(?:png|jpe?g|gif|webp|svg|avif|ico)$/i.test(url.pathname)
 }
 

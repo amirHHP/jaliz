@@ -289,7 +289,13 @@ export function SharedPlantsView({ token, initialProfile }: Props) {
                   className="bg-white/85 dark:bg-slate-900/70 backdrop-blur-sm border border-emerald-100/50 dark:border-emerald-900/50 p-3 rounded-2xl flex items-center gap-3 shadow-sm hover:shadow-md transition-shadow"
                 >
                   {p.image ? (
-                    <img src={p.image} alt={p.name} className="w-12 h-12 rounded-xl object-cover ring-2 ring-emerald-50 dark:ring-emerald-900" />
+                    <img
+                      src={p.image}
+                      alt={p.name}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-12 h-12 rounded-xl object-cover ring-2 ring-emerald-50 dark:ring-emerald-900"
+                    />
                   ) : (
                     <div className="w-12 h-12 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 flex items-center justify-center text-emerald-600 dark:text-emerald-300 text-sm font-black uppercase">
                       {p.name.substring(0, 2)}
@@ -363,7 +369,13 @@ export function SharedPlantsView({ token, initialProfile }: Props) {
               >
                 <div className="w-full aspect-[4/5] bg-slate-100 dark:bg-slate-800 relative overflow-hidden border-b border-border shrink-0">
                   {plant.image ? (
-                    <img src={plant.image} alt={plant.name} className="w-full h-full object-cover" />
+                    <img
+                      src={plant.image}
+                      alt={plant.name}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover"
+                    />
                   ) : (
                     <div className="w-full h-full flex flex-col items-center justify-center text-slate-300 dark:text-slate-600">
                       <ImageIcon className="h-12 w-12 mb-2 opacity-60" />

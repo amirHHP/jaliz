@@ -23,6 +23,7 @@ import { useLanguage } from "@/components/LanguageProvider"
 import { Listing } from "@/lib/marketplace"
 import { createMarketplacePaymentAction } from "@/app/actions/payments"
 import { getShippingFeeAction } from "@/app/actions/settings"
+import { preconnectPaymentGateway } from "@/lib/gateway-preconnect"
 import { formatToman } from "./listing-helpers"
 
 interface BuyListingModalProps {
@@ -48,6 +49,7 @@ export function BuyListingModal({
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    preconnectPaymentGateway()
     getShippingFeeAction().then((fee) => {
       if (typeof fee === "number" && fee >= 0) {
         setShippingFee(fee)

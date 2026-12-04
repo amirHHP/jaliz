@@ -4,6 +4,7 @@ import { cache } from "react";
 import prisma from "@/lib/prisma";
 import { getSessionUserId } from "@/app/actions/auth";
 import { MarketplaceError } from "@/lib/marketplace/types";
+import { buildMediaImageRef, isMediaImageRef } from "@/lib/media-image";
 
 const listingOwnerSelect = {
   fullName: true,
@@ -22,13 +23,79 @@ const listingOrderBy = [
   { createdAt: "desc" as const },
 ];
 
-async function fetchMarketplaceListings() {
-  return prisma.marketplaceListing.findMany({
-    include: {
-      owner: { select: listingOwnerSelectForList },
-    },
-    orderBy: listingOrderBy,
+const listingListSelect = {
+  id: true,
+  ownerId: true,
+  title: true,
+  description: true,
+  type: true,
+  mode: true,
+  price: true,
+  exchangeFor: true,
+  location: true,
+  contactPhone: true,
+  status: true,
+  createdAt: true,
+  completedAt: true,
+  owner: { select: listingOwnerSelectForList },
+} as const;
+
+async function fetchListingImageRefs(): Promise<Map<string, string>> {
+  const map = new Map<string, string>();
+  if (typeof (prisma as { $queryRaw?: unknown }).$queryRaw === "function") {
+    try {
+      const rows = await prisma.$queryRaw<Array<{ id: string; imageRef: string | null }>>`
+        SELECT
+          "id",
+          CASE
+            WHEN "image" IS NULL OR "image" = '' THEN NULL
+            WHEN "image" LIKE 'data:%' THEN (
+              '/media/listings/' || "id" || '?v=' || length("image") || '_' ||
+              replace(replace(replace(substr("image", -12), '+', ''), '/', ''), '=', '')
+            )
+            ELSE "image"
+          END AS "imageRef"
+        FROM "MarketplaceListing"
+      `;
+      for (const row of rows) {
+        if (row.imageRef) map.set(row.id, row.imageRef);
+      }
+      return map;
+    } catch (err) {
+      console.warn("[marketplace] $queryRaw imageRef fallback:", err);
+    }
+  }
+
+  const fallbackRows = await prisma.marketplaceListing.findMany({
+    select: { id: true, image: true },
   });
+  for (const row of fallbackRows) {
+    const ref = buildMediaImageRef("listings", row.id, row.image);
+    if (ref) map.set(row.id, ref);
+  }
+  return map;
+}
+
+function withListingMediaImageRef<T extends { id: string; image: string | null }>(row: T): T {
+  return {
+    ...row,
+    image: buildMediaImageRef("listings", row.id, row.image) ?? null,
+  };
+}
+
+async function fetchMarketplaceListings() {
+  const [listings, imageMap] = await Promise.all([
+    prisma.marketplaceListing.findMany({
+      select: listingListSelect,
+      orderBy: listingOrderBy,
+    }),
+    fetchListingImageRefs(),
+  ]);
+
+  return listings.map((listing) => ({
+    ...listing,
+    image: imageMap.get(listing.id) ?? null,
+  }));
 }
 
 async function fetchMarketplaceInbox(userId: string) {
@@ -79,7 +146,7 @@ export async function getMarketplaceBootstrapAction() {
 /** Public: fetch a single listing by id — no auth required (for SSR product pages). */
 export async function getListingByIdAction(id: string) {
   const listing = await prisma.marketplaceListing.findUnique({ where: { id } });
-  return listing;
+  return listing ? withListingMediaImageRef(listing) : null;
 }
 
 /** Public: listing + owner in one query. Cached per request (metadata + page). */
@@ -94,7 +161,7 @@ export const getListingWithOwnerAction = cache(async (id: string) => {
   if (!listing) return null;
 
   const { owner, ...rest } = listing;
-  return { listing: rest, owner };
+  return { listing: withListingMediaImageRef(rest), owner };
 });
 
 /** Public: fetch owner name for a listing — no auth required (for SSR product pages). */
@@ -191,7 +258,7 @@ export async function createListingAction(input: any) {
     }
   });
 
-  return listing;
+  return withListingMediaImageRef(listing);
 }
 
 export async function updateListingAction(id: string, patch: any) {
@@ -214,7 +281,9 @@ export async function updateListingAction(id: string, patch: any) {
   if (patch.price !== undefined) data.price = patch.price;
   if (patch.exchangeFor !== undefined) data.exchangeFor = patch.exchangeFor;
   if (patch.location !== undefined) data.location = patch.location;
-  if (patch.image !== undefined) data.image = patch.image;
+  if (patch.image !== undefined && !isMediaImageRef("listings", patch.image)) {
+    data.image = patch.image || null;
+  }
   if (patch.contactPhone !== undefined) data.contactPhone = patch.contactPhone;
 
   const updated = await prisma.marketplaceListing.update({
@@ -222,7 +291,7 @@ export async function updateListingAction(id: string, patch: any) {
     data
   });
 
-  return updated;
+  return withListingMediaImageRef(updated);
 }
 
 export async function setListingCompletedAction(id: string, completed: boolean) {
@@ -241,7 +310,7 @@ export async function setListingCompletedAction(id: string, completed: boolean) 
     }
   });
 
-  return updated;
+  return withListingMediaImageRef(updated);
 }
 
 export async function removeListingAction(id: string) {

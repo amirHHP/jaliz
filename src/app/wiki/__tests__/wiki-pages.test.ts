@@ -30,7 +30,7 @@ describe("Milestone 2: Programmatic Wiki Pages & Schemas", () => {
       })
 
       expect(meta.title).toContain("سانسوریا")
-      expect(meta.title).toContain("جالیز")
+      expect(meta.title).not.toContain("| جالیز")
       expect(meta.description).toBeDefined()
       expect(typeof meta.description).toBe("string")
       expect(meta.description?.length).toBeGreaterThan(20)

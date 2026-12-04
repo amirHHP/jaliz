@@ -82,13 +82,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!plant) {
     return {
-      title: "گیاه یافت نشد | دانشنامه جالیز",
+      title: "گیاه یافت نشد | دانشنامه",
     }
   }
 
-  const title = `راهنمای کامل نگهداری و پرورش ${plant.nameFa} (${plant.nameEn}) | دانشنامه جالیز`
+  const title = `شناسنامه ${plant.nameFa}: نیاز نوری، آبیاری و مشکلات`
+  const fullOgTitle = `${title} | جالیز`
   const description = plant.description.slice(0, 160)
   const canonical = `${SITE_URL}/wiki/${encodeURIComponent(plant.slug)}`
+  const imageUrl = `${SITE_URL}${plant.coverImage}`
 
   return {
     title,
@@ -97,7 +99,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       plant.nameFa,
       plant.nameEn,
       plant.scientificName,
-      `نگهداری ${plant.nameFa}`,
+      `شناسنامه ${plant.nameFa}`,
       `آبیاری ${plant.nameFa}`,
       `نور ${plant.nameFa}`,
       `خاک ${plant.nameFa}`,
@@ -109,17 +111,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       canonical,
     },
     openGraph: {
-      title,
+      title: fullOgTitle,
       description,
       type: "article",
       locale: "fa_IR",
       url: canonical,
       siteName: "دانشنامه گیاهان جالیز",
+      images: [
+        {
+          url: imageUrl,
+          width: 1200,
+          height: 675,
+          alt: `${plant.nameFa} (${plant.nameEn})`,
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",
-      title,
+      title: fullOgTitle,
       description,
+      images: [imageUrl],
     },
   }
 }
@@ -147,12 +158,13 @@ export default async function WikiPlantDetailPage({ params }: Props) {
     "@graph": [
       {
         "@type": "Article",
-        headline: `راهنمای کامل نگهداری و پرورش ${plant.nameFa} (${plant.nameEn})`,
+        headline: `شناسنامه و شرایط نگهداری ${plant.nameFa} (${plant.nameEn})`,
         description: plant.description,
+        image: [`${SITE_URL}${plant.coverImage}`],
         inLanguage: "fa-IR",
         mainEntityOfPage: canonical,
-        datePublished: "2026-01-01T00:00:00Z",
-        dateModified: new Date().toISOString(),
+        datePublished: "2026-11-14T00:00:00Z",
+        dateModified: "2026-12-04T00:00:00Z",
         author: {
           "@type": "Organization",
           name: "تیم گیاه‌پزشکی جالیز",
@@ -275,7 +287,7 @@ export default async function WikiPlantDetailPage({ params }: Props) {
           {/* Title & Taxonomy */}
           <div className="space-y-2 relative z-10">
             <h1 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight leading-tight">
-              راهنمای نگهداری {plant.nameFa}
+              شناسنامه و مشخصات نگهداری {plant.nameFa}
             </h1>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500">
               <span className="font-semibold text-slate-700" dir="ltr">
@@ -290,6 +302,17 @@ export default async function WikiPlantDetailPage({ params }: Props) {
               <span className="text-slate-300">•</span>
               <span>خاستگاه: {plant.origin}</span>
             </div>
+          </div>
+
+          {/* Plant Cover Image */}
+          <div className="relative z-10 overflow-hidden rounded-2xl border border-slate-200/70 bg-emerald-50 aspect-video">
+            <img
+              src={plant.coverImage}
+              alt={`تصویر ${plant.nameFa} (${plant.nameEn})`}
+              width={1200}
+              height={675}
+              className="w-full h-full object-cover"
+            />
           </div>
 
           {/* Description */}

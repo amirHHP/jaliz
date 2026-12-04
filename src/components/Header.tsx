@@ -52,6 +52,7 @@ const PREFETCH_DISABLED_HREFS = new Set([
   "/schedule",
   "/marketplace",
   "/marketplace/chats",
+  "/blog",
   "/admin",
   "/plants/diagnose",
 ])
@@ -129,7 +130,7 @@ export function Header() {
         <PromoBanner />
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Link href="/" className="flex items-center gap-2 text-emerald-700">
+          <Link href="/" prefetch={false} className="flex items-center gap-2 text-emerald-700">
             <Image
               src="/logo-icon.jpg"
               alt="جالیز"
@@ -264,6 +265,7 @@ export function Header() {
                   <div className="p-1.5">
                     <Link
                       href="/marketplace?action=new"
+                      prefetch={false}
                       role="menuitem"
                       onClick={() => {
                         setMenuOpen(false)
@@ -278,6 +280,7 @@ export function Header() {
                     </Link>
                     <Link
                       href="/blog"
+                      prefetch={false}
                       role="menuitem"
                       onClick={() => setMenuOpen(false)}
                       className="flex items-center gap-2.5 px-3 py-2 text-sm text-foreground hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-xl transition-colors"
@@ -345,6 +348,7 @@ export function Header() {
                     </button>
                     <Link
                       href="/changelog"
+                      prefetch={false}
                       role="menuitem"
                       onClick={() => setMenuOpen(false)}
                       className="flex items-center gap-2.5 px-3 py-2 text-sm text-foreground hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-xl transition-colors"
@@ -390,6 +394,7 @@ export function Header() {
               </button>
               <Link
                 href="/login"
+                prefetch={false}
                 className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-foreground hover:text-emerald-700 dark:hover:text-emerald-400 px-2.5 sm:px-3 py-1.5 rounded-full hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition-colors"
               >
                 <LogIn className="h-4 w-4" />
@@ -397,6 +402,7 @@ export function Header() {
               </Link>
               <Link
                 href="/register"
+                prefetch={false}
                 className="hidden sm:inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium bg-emerald-600 text-white hover:bg-emerald-700 px-3 py-1.5 rounded-full shadow-sm transition-colors"
               >
                 <UserPlus className="h-4 w-4" />
@@ -420,6 +426,7 @@ export function Header() {
                     <div className="p-1.5">
                       <Link
                         href="/register"
+                        prefetch={false}
                         role="menuitem"
                         onClick={() => setMenuOpen(false)}
                         className="flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-xl transition-colors sm:hidden"
@@ -429,6 +436,7 @@ export function Header() {
                       </Link>
                       <Link
                         href="/blog"
+                        prefetch={false}
                         role="menuitem"
                         onClick={() => setMenuOpen(false)}
                         className="flex items-center gap-2.5 px-3 py-2 text-sm text-foreground hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-xl transition-colors"
@@ -452,6 +460,7 @@ export function Header() {
                       </button>
                       <Link
                         href="/changelog"
+                        prefetch={false}
                         role="menuitem"
                         onClick={() => setMenuOpen(false)}
                         className="flex items-center gap-2.5 px-3 py-2 text-sm text-foreground hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-xl transition-colors"

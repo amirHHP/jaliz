@@ -209,4 +209,102 @@ describe("Subscription Payment Actions & Gateway Callback", () => {
       expect(res.headers.get("location")).toBe("https://jaliz.noxte.ir/payments/pay/A000999")
     })
   })
+
+  describe("prepareSubscriptionCheckoutAction & payments/checkout streaming route", () => {
+    it("prepares signed checkout URL without hitting DB or ZarinPal", async () => {
+      mockGetSessionUserId.mockResolvedValue("user-fast")
+      const { prepareSubscriptionCheckoutAction } = await import("../payments")
+      const prep = await prepareSubscriptionCheckoutAction()
+
+      expect(prep.ok).toBe(true)
+      if (prep.ok) {
+        expect(prep.checkoutUrl).toMatch(/^https:\/\/jaliz\.noxte\.ir\/payments\/checkout\?token=/)
+        expect(prep.probeUrl).toBe(`${prep.checkoutUrl}&probe=1`)
+        expect(prep.gatewayOrigin).toBe("https://jaliz.noxte.ir")
+      }
+      expect(mockPrisma.user.findUnique).not.toHaveBeenCalled()
+      expect(mockRequestZarinpalPayment).not.toHaveBeenCalled()
+      expect(mockPrisma.payment.create).not.toHaveBeenCalled()
+    })
+
+    it("responds to CORS probe with 200 for valid token and 401 for invalid token", async () => {
+      mockGetSessionUserId.mockResolvedValue("user-fast")
+      const { prepareSubscriptionCheckoutAction } = await import("../payments")
+      const prep = await prepareSubscriptionCheckoutAction()
+      expect(prep.ok).toBe(true)
+      if (!prep.ok) return
+
+      const { GET } = await import("../../payments/checkout/route")
+
+      const validProbeReq = new NextRequest(prep.probeUrl, {
+        headers: { origin: "https://www.jalizapp.ir" },
+      })
+      const validProbeRes = await GET(validProbeReq)
+      expect(validProbeRes.status).toBe(200)
+      expect(validProbeRes.headers.get("access-control-allow-origin")).toBe("https://www.jalizapp.ir")
+      expect(await validProbeRes.json()).toEqual({ ok: true })
+
+      const invalidProbeReq = new NextRequest(
+        "https://jaliz.noxte.ir/payments/checkout?token=tampered&probe=1",
+        { headers: { origin: "https://www.jalizapp.ir" } },
+      )
+      const invalidProbeRes = await GET(invalidProbeReq)
+      expect(invalidProbeRes.status).toBe(401)
+      expect(invalidProbeRes.headers.get("access-control-allow-origin")).toBe("https://www.jalizapp.ir")
+      expect(await invalidProbeRes.json()).toEqual({ ok: false })
+    })
+
+    it("streams gateway shell and ZarinPal auto-submit form on valid checkout navigation", async () => {
+      mockGetSessionUserId.mockResolvedValue("user-fast")
+      mockPrisma.user.findUnique.mockResolvedValue({
+        isActive: true,
+        email: "fast@jalizapp.ir",
+        phone: "09120000000",
+      })
+      mockRequestZarinpalPayment.mockResolvedValue({
+        ok: true,
+        authority: "A_STREAM_123",
+        fee: 0,
+      })
+      mockPrisma.payment.create.mockResolvedValue({ id: "pay-stream-1" })
+
+      const { prepareSubscriptionCheckoutAction } = await import("../payments")
+      const prep = await prepareSubscriptionCheckoutAction()
+      expect(prep.ok).toBe(true)
+      if (!prep.ok) return
+
+      const { GET } = await import("../../payments/checkout/route")
+      const req = new NextRequest(prep.checkoutUrl)
+      const res = await GET(req)
+
+      expect(res.status).toBe(200)
+      expect(res.headers.get("referrer-policy")).toBe("origin")
+      expect(res.headers.get("x-accel-buffering")).toBe("no")
+
+      const html = await res.text()
+      expect(html).toContain('content="origin"')
+      expect(html).toContain('rel="preconnect" href="https://www.zarinpal.com"')
+      expect(html).toContain("https://www.zarinpal.com/pg/StartPay/A_STREAM_123")
+      expect(mockPrisma.user.findUnique).toHaveBeenCalledWith({
+        where: { id: "user-fast" },
+        select: { isActive: true, email: true, phone: true },
+      })
+      expect(mockPrisma.payment.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          userId: "user-fast",
+          authority: "A_STREAM_123",
+          status: "pending",
+        }),
+      })
+    })
+
+    it("redirects to fallback schedule URL when checkout token is invalid", async () => {
+      const { GET } = await import("../../payments/checkout/route")
+      const req = new NextRequest("https://jaliz.noxte.ir/payments/checkout?token=bad.sig")
+      const res = await GET(req)
+
+      expect(res.status).toBe(307)
+      expect(res.headers.get("location")).toBe("https://jalizapp.ir/schedule?checkout_fallback=1")
+    })
+  })
 })

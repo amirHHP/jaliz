@@ -17,18 +17,43 @@ import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
+  BookOpen,
   BookOpenCheck,
   Camera,
+  Globe,
   Sparkles,
   Store,
 } from "lucide-react"
 
+interface MatchingWikiSummary {
+  slug: string
+  nameFa: string
+  nameEn: string
+  difficulty: string
+  defaultIntervalDays: number
+}
+
+interface AlternatePostLink {
+  slug: string
+  title: string
+  lang: "fa" | "en"
+}
+
 interface BlogPostClientProps {
   post: BlogPost
   relatedPosts: BlogPost[]
+  coverImage?: string
+  matchingWikiPlant?: MatchingWikiSummary
+  alternatePost?: AlternatePostLink
 }
 
-export function BlogPostClient({ post, relatedPosts }: BlogPostClientProps) {
+export function BlogPostClient({
+  post,
+  relatedPosts,
+  coverImage,
+  matchingWikiPlant,
+  alternatePost,
+}: BlogPostClientProps) {
   const { status } = useAuth()
   
   const isRtl = post.lang === "fa"
@@ -57,39 +82,62 @@ export function BlogPostClient({ post, relatedPosts }: BlogPostClientProps) {
         </nav>
 
         {/* Article Cover */}
-        <div className="relative overflow-hidden rounded-3xl shadow-md bg-white border border-slate-200/60 p-6 sm:p-10 flex flex-col md:flex-row items-center gap-8">
-          {/* Background Decorative Blob */}
+        <div className="relative overflow-hidden rounded-3xl shadow-md bg-white border border-slate-200/60 p-6 sm:p-10 space-y-6">
           <div className="pointer-events-none absolute -top-12 -right-12 h-40 w-40 rounded-full bg-emerald-50/50 blur-2xl" />
-          
-          {/* Large Gradient Icon */}
-          <div className={`w-24 h-24 sm:w-32 sm:h-32 rounded-3xl bg-gradient-to-br ${post.gradient} flex items-center justify-center p-6 shrink-0 shadow-lg relative overflow-hidden`}>
-            <div className="absolute inset-0 bg-black/5" />
-            <BlogIcon name={post.icon} className="h-12 w-12 sm:h-16 sm:w-16 text-white" />
-          </div>
 
-          {/* Article Info */}
-          <div className="space-y-4 text-center md:text-start grow">
-            <span className="inline-flex bg-emerald-50 text-emerald-700 text-xs font-bold px-3 py-1 rounded-full border border-emerald-100">
-              {post.category}
-            </span>
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight leading-tight">
-              {post.title}
-            </h1>
-            
-            {/* Meta */}
-            <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-6 gap-y-2 text-xs text-slate-400 font-medium">
-              <span className="flex items-center gap-1.5">
-                <User className="h-3.5 w-3.5 text-slate-400" />
-                {post.author}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5 text-slate-400" />
-                {post.publishedAt}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Clock className="h-3.5 w-3.5 text-slate-400" />
-                {post.readTime}
-              </span>
+          <div className="flex flex-col md:flex-row items-center gap-8 relative z-10">
+            {coverImage ? (
+              <div className="w-full md:w-64 aspect-video md:aspect-[4/3] rounded-2xl overflow-hidden shrink-0 border border-slate-200/80 shadow-sm bg-emerald-50">
+                <img
+                  src={coverImage}
+                  alt={post.title}
+                  width={1200}
+                  height={675}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            ) : (
+              <div className={`w-24 h-24 sm:w-32 sm:h-32 rounded-3xl bg-gradient-to-br ${post.gradient} flex items-center justify-center p-6 shrink-0 shadow-lg relative overflow-hidden`}>
+                <div className="absolute inset-0 bg-black/5" />
+                <BlogIcon name={post.icon} className="h-12 w-12 sm:h-16 sm:w-16 text-white" />
+              </div>
+            )}
+
+            {/* Article Info */}
+            <div className="space-y-4 text-center md:text-start grow">
+              <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
+                <span className="inline-flex bg-emerald-50 text-emerald-700 text-xs font-bold px-3 py-1 rounded-full border border-emerald-100">
+                  {post.category}
+                </span>
+                {alternatePost && (
+                  <Link
+                    href={`/blog/${encodeURIComponent(alternatePost.slug)}`}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-emerald-700 bg-slate-100 hover:bg-emerald-50 px-3 py-1 rounded-full transition-colors"
+                  >
+                    <Globe className="h-3 w-3" />
+                    <span>{alternatePost.lang === "en" ? "English version" : "نسخه فارسی"}</span>
+                  </Link>
+                )}
+              </div>
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight leading-tight">
+                {post.title}
+              </h1>
+
+              {/* Meta */}
+              <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-6 gap-y-2 text-xs text-slate-400 font-medium">
+                <span className="flex items-center gap-1.5">
+                  <User className="h-3.5 w-3.5 text-slate-400" />
+                  {post.author}
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                  {post.publishedAt}
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Clock className="h-3.5 w-3.5 text-slate-400" />
+                  {post.readTime}
+                </span>
+              </div>
             </div>
           </div>
         </div>
@@ -222,6 +270,54 @@ export function BlogPostClient({ post, relatedPosts }: BlogPostClientProps) {
               </div>
             </div>
           </Card>
+        )}
+
+        {/* Wiki Plant Encyclopedia Hub Link */}
+        {matchingWikiPlant ? (
+          <div className="rounded-3xl border border-emerald-200/80 bg-white p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700">
+                <BookOpen className="h-4 w-4" />
+                <span>{isRtl ? "شناسنامه تخصصی در دانشنامه جالیز" : "Plant Encyclopedia Profile"}</span>
+              </div>
+              <h3 className="text-base font-black text-slate-900">
+                {isRtl
+                  ? `جدول مشخصات، آبیاری و سمیت ${matchingWikiPlant.nameFa}`
+                  : `${matchingWikiPlant.nameEn} Care Specs`}
+              </h3>
+              <p className="text-xs text-slate-500">
+                {isRtl
+                  ? `نگهداری ${matchingWikiPlant.difficulty} • دوره آبیاری پیشنهادی: هر ${matchingWikiPlant.defaultIntervalDays} روز`
+                  : `Difficulty: ${matchingWikiPlant.difficulty} • Watering every ${matchingWikiPlant.defaultIntervalDays} days`}
+              </p>
+            </div>
+            <Button asChild variant="outline" className="rounded-2xl border-emerald-300 text-emerald-800 hover:bg-emerald-50 font-bold text-xs shrink-0">
+              <Link href={`/wiki/${encodeURIComponent(matchingWikiPlant.slug)}`} className="flex items-center gap-1.5">
+                <span>{isRtl ? "مشاهده شناسنامه گیاه" : "View Plant Profile"}</span>
+                {isRtl ? <ArrowLeft className="h-3.5 w-3.5" /> : <ArrowRight className="h-3.5 w-3.5" />}
+              </Link>
+            </Button>
+          </div>
+        ) : (
+          <div className="rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700">
+                <BookOpen className="h-4 w-4" />
+                <span>{isRtl ? "دانشنامه تخصصی گیاهان آپارتمانی" : "Jaliz Plant Encyclopedia"}</span>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-600">
+                {isRtl
+                  ? "مشخصات نوری، جدول آبیاری، خاک مناسب و بررسی سمیت ۱۵ گیاه محبوب آپارتمانی را در دانشنامه جالیز ببینید."
+                  : "Browse full care specs, watering schedules, and pet safety profiles for popular houseplants."}
+              </p>
+            </div>
+            <Button asChild variant="outline" className="rounded-2xl border-emerald-300 text-emerald-800 hover:bg-emerald-50 font-bold text-xs shrink-0">
+              <Link href="/wiki" className="flex items-center gap-1.5">
+                <span>{isRtl ? "ورود به دانشنامه گیاهان" : "Browse Plant Wiki"}</span>
+                {isRtl ? <ArrowLeft className="h-3.5 w-3.5" /> : <ArrowRight className="h-3.5 w-3.5" />}
+              </Link>
+            </Button>
+          </div>
         )}
 
         {/* Marketplace Cross-Link Component */}

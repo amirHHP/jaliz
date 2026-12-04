@@ -125,6 +125,8 @@ export function CareTaskCard({
             <img
               src={plant.image}
               alt={plant.name}
+              loading="lazy"
+              decoding="async"
               className="w-14 h-14 rounded-2xl object-cover ring-2 ring-emerald-100 shrink-0"
             />
           ) : (

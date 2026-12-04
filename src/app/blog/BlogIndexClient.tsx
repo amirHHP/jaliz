@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useLanguage } from "@/components/LanguageProvider"
 import { Header } from "@/components/Header"
 import { blogPosts, BlogPost } from "@/lib/blogData"
-import { BlogIcon } from "@/components/BlogIcon"
+import { getBlogCoverImage } from "@/lib/seo-links"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import {
@@ -127,27 +127,33 @@ export function BlogIndexClient() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredPosts.map((post) => {
+              const coverImage = getBlogCoverImage(post)
               return (
                 <Card
                   key={post.slug}
                   className="group overflow-hidden rounded-2xl border-slate-200 bg-white hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col"
                 >
-                  <div className={`w-full h-40 bg-gradient-to-br ${post.gradient} relative flex items-center justify-center p-6 shrink-0`}>
-                    <div className="absolute inset-0 bg-black/5" />
-                    <div className="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/25 shadow-lg group-hover:scale-110 transition-transform duration-300">
-                      <BlogIcon name={post.icon} className="h-8 w-8 text-white" />
-                    </div>
+                  <Link href={`/blog/${encodeURIComponent(post.slug)}`} className="block w-full aspect-video relative overflow-hidden bg-emerald-50 shrink-0">
+                    <img
+                      src={coverImage}
+                      alt={post.title}
+                      width={1200}
+                      height={675}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
                     <div className="absolute bottom-3 start-3">
-                      <span className="bg-white/90 backdrop-blur-sm text-slate-800 text-[10px] font-bold px-2 py-0.5 rounded shadow-sm">
+                      <span className="bg-white/95 backdrop-blur-sm text-slate-800 text-[10px] font-bold px-2.5 py-1 rounded-full shadow-sm">
                         {post.category}
                       </span>
                     </div>
-                  </div>
+                  </Link>
 
                   <CardContent className="p-5 flex flex-col grow justify-between">
                     <div className="space-y-3">
                       <h3 className="text-lg font-bold text-slate-900 group-hover:text-emerald-700 transition-colors leading-snug line-clamp-2">
-                        <Link href={`/blog/${post.slug}`}>
+                        <Link href={`/blog/${encodeURIComponent(post.slug)}`}>
                           {post.title}
                         </Link>
                       </h3>
@@ -194,6 +200,34 @@ export function BlogIndexClient() {
             })}
           </div>
         )}
+
+        {/* Encyclopedia Cross-Link Footer */}
+        <section className="rounded-3xl border border-emerald-200/70 bg-white p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs">
+          <div className="space-y-1 text-center sm:text-start">
+            <h2 className="text-base font-black text-slate-900">
+              {language === "fa"
+                ? "به دنبال جدول سریع مشخصات گیاهان هستید؟"
+                : "Looking for quick plant care specs?"}
+            </h2>
+            <p className="text-xs text-slate-500">
+              {language === "fa"
+                ? "در دانشنامه گیاهان جالیز، دوره آبیاری، نور، ترکیب خاک و سمیت هر گیاه را یکجا ببینید."
+                : "Explore watering schedules, light levels, soil mixes, and pet toxicity in the Jaliz Wiki."}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <Button asChild variant="outline" size="sm" className="rounded-xl border-emerald-300 text-emerald-800 hover:bg-emerald-50 font-bold text-xs">
+              <Link href="/wiki">
+                {language === "fa" ? "دانشنامه گیاهان" : "Plant Encyclopedia"}
+              </Link>
+            </Button>
+            <Button asChild size="sm" className="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs">
+              <Link href="/plants/diagnose">
+                {language === "fa" ? "تشخیص بیماری با AI" : "AI Diagnosis"}
+              </Link>
+            </Button>
+          </div>
+        </section>
       </main>
     </div>
   )

@@ -1,8 +1,13 @@
 "use client"
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, useRef } from "react"
+import { usePathname } from "next/navigation"
 import { Conversation, Message } from "@/lib/marketplace"
-import { INBOX_POLL_MS, shouldPollInbox } from "@/lib/marketplace/inbox-poll"
+import {
+  INBOX_POLL_MS,
+  INBOX_VISIBILITY_THROTTLE_MS,
+  shouldPollInbox,
+} from "@/lib/marketplace/inbox-poll"
 import { useAuth } from "@/components/AuthProvider"
 import {
   getMarketplaceInboxAction,
@@ -30,6 +35,8 @@ const MarketplaceInboxContext = createContext<MarketplaceInboxContextValue | und
 
 export function MarketplaceInboxProvider({ children }: { children: React.ReactNode }) {
   const { status, user } = useAuth()
+  const pathname = usePathname() ?? "/"
+  const userId = user?.id ?? null
 
   const [inboxReady, setInboxReady] = useState(false)
   const [revision, setRevision] = useState(0)
@@ -42,6 +49,9 @@ export function MarketplaceInboxProvider({ children }: { children: React.ReactNo
   const userRef = useRef(user)
   const inboxReadyRef = useRef(inboxReady)
   const activeConversationIdRef = useRef(activeConversationId)
+  const fetchedUserIdRef = useRef<string | null>(null)
+  const inFlightPollRef = useRef<Promise<void> | null>(null)
+  const lastPolledAtRef = useRef<number>(0)
 
   useEffect(() => {
     userRef.current = user
@@ -134,15 +144,27 @@ export function MarketplaceInboxProvider({ children }: { children: React.ReactNo
   }, [showLocalNotification])
 
   const pollInbox = useCallback(async () => {
-    try {
-      const { conversations: cData, messages: mData } = await getMarketplaceInboxAction()
-      setConversations(cData as any)
-      applyInboxMessages(mData as any)
-    } catch (err) {
-      console.error(err)
-    } finally {
-      setInboxReady(true)
+    if (inFlightPollRef.current) {
+      return inFlightPollRef.current
     }
+    let task: Promise<void> | null = null
+    task = (async () => {
+      try {
+        lastPolledAtRef.current = Date.now()
+        const { conversations: cData, messages: mData } = await getMarketplaceInboxAction()
+        setConversations(cData as any)
+        applyInboxMessages(mData as any)
+      } catch (err) {
+        console.error(err)
+      } finally {
+        setInboxReady(true)
+        if (inFlightPollRef.current === task) {
+          inFlightPollRef.current = null
+        }
+      }
+    })()
+    inFlightPollRef.current = task
+    return task
   }, [applyInboxMessages])
 
   const pollInboxRef = useRef(pollInbox)
@@ -150,21 +172,26 @@ export function MarketplaceInboxProvider({ children }: { children: React.ReactNo
     pollInboxRef.current = pollInbox
   }, [pollInbox])
 
-  // Initial inbox load (no listing images) only for authenticated users.
+  // Initial inbox load (no listing images) once per authenticated user.
   useEffect(() => {
-    if (status !== "authenticated" || !user) {
+    if (status !== "authenticated" || !userId) {
+      fetchedUserIdRef.current = null
       setInboxReady(true)
       setConversations([])
       setMessages([])
       return
     }
+    if (fetchedUserIdRef.current === userId) {
+      return
+    }
+    fetchedUserIdRef.current = userId
     let cancelled = false
     ;(async () => {
       if (cancelled) return
       await pollInboxRef.current()
     })()
     return () => { cancelled = true }
-  }, [status, user])
+  }, [status, userId])
 
   const listConversations = useCallback(
     (userId: string) =>
@@ -272,13 +299,19 @@ export function MarketplaceInboxProvider({ children }: { children: React.ReactNo
   }, [status])
 
   useEffect(() => {
-    if (status !== "authenticated" || !user) return
+    const canPollOnRoute = shouldPollInbox({
+      authenticated: status === "authenticated" && Boolean(userId),
+      documentHidden: false,
+      pathname,
+    })
+    if (!canPollOnRoute) return
 
     const tick = () => {
       if (
         !shouldPollInbox({
           authenticated: true,
           documentHidden: typeof document !== "undefined" && document.hidden,
+          pathname,
         })
       ) {
         return
@@ -288,7 +321,9 @@ export function MarketplaceInboxProvider({ children }: { children: React.ReactNo
 
     const interval = setInterval(tick, INBOX_POLL_MS)
     const onVisibility = () => {
-      if (!document.hidden) tick()
+      if (!document.hidden && Date.now() - lastPolledAtRef.current >= INBOX_VISIBILITY_THROTTLE_MS) {
+        tick()
+      }
     }
     document.addEventListener("visibilitychange", onVisibility)
 
@@ -296,7 +331,7 @@ export function MarketplaceInboxProvider({ children }: { children: React.ReactNo
       clearInterval(interval)
       document.removeEventListener("visibilitychange", onVisibility)
     }
-  }, [status, user, pollInbox])
+  }, [status, userId, pathname, pollInbox])
 
   const value = useMemo<MarketplaceInboxContextValue>(() => ({
     inboxReady,

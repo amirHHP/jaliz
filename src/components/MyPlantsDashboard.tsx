@@ -181,7 +181,20 @@ export function MyPlantsDashboard() {
 
         <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-6">
           {loading ? (
-            <div className="col-span-full py-16 text-center text-muted">Loading...</div>
+            Array.from({ length: 4 }).map((_, i) => (
+              <div
+                key={i}
+                className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm flex flex-col"
+                aria-busy="true"
+              >
+                <div className="w-full aspect-[4/5] animate-pulse bg-slate-200 dark:bg-slate-700" />
+                <div className="p-3 sm:p-5 space-y-2.5">
+                  <div className="h-5 w-2/3 animate-pulse rounded bg-slate-200 dark:bg-slate-700" />
+                  <div className="h-3.5 w-1/2 animate-pulse rounded bg-slate-200 dark:bg-slate-700" />
+                  <div className="h-3.5 w-3/4 animate-pulse rounded bg-slate-200 dark:bg-slate-700" />
+                </div>
+              </div>
+            ))
           ) : plants.length === 0 ? (
             <div className="col-span-full py-24 flex flex-col items-center justify-center text-center bg-card/50 backdrop-blur-sm rounded-2xl border-2 border-border border-dashed shadow-sm">
               <div className="w-24 h-24 bg-emerald-100/50 rounded-full flex items-center justify-center mb-6">
@@ -240,7 +253,13 @@ export function MyPlantsDashboard() {
                 <Card key={plant.id} className="group relative overflow-hidden transition-all duration-300 hover:shadow-lg border-border bg-card hover:-translate-y-1 flex flex-col cursor-pointer ring-0 hover:ring-2 hover:ring-emerald-300 dark:hover:ring-emerald-700" onClick={() => setSelectedPlantId(plant.id)}>
                   <div className="w-full aspect-[4/5] bg-slate-100 dark:bg-slate-700 relative overflow-hidden border-b border-border shrink-0">
                     {plant.image ? (
-                      <img src={plant.image} alt={plant.name} className="w-full h-full object-cover" />
+                      <img
+                        src={plant.image}
+                        alt={plant.name}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover"
+                      />
                     ) : (
                       <div className="w-full h-full flex flex-col items-center justify-center text-slate-300">
                         <ImageIcon className="h-12 w-12 mb-2 opacity-50" />

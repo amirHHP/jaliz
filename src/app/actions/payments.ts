@@ -4,19 +4,25 @@ import prisma from "@/lib/prisma"
 import { getSessionUserId } from "@/app/actions/auth"
 import { getShippingFeeAction } from "@/app/actions/settings"
 import {
-  SUBSCRIPTION_DESCRIPTION_FA,
-  SUBSCRIPTION_PRICE_RIAL,
+  buildPaymentCheckoutUrl,
+  createCheckoutToken,
+} from "@/lib/checkout-token"
+import {
+  createPaymentRecordWithAutoHeal,
+  initiateSubscriptionPayment,
+} from "@/lib/subscription-checkout"
+import {
   nextSubscriptionExpiry,
 } from "@/lib/subscription"
 import { getSubscriptionExpiresAtForUser } from "@/lib/subscription-status"
 import {
   getPaymentCallbackUrl,
+  getPaymentGatewayBaseUrl,
   getPaymentGatewayForwardUrl,
   getSiteUrl,
   requestZarinpalPayment,
   verifyZarinpalPayment,
   zarinpalErrorMessageFa,
-  zarinpalStartPayUrl,
 } from "@/lib/zarinpal"
 
 async function getRequestOrigin(): Promise<string> {
@@ -43,6 +49,44 @@ async function getRequestOrigin(): Promise<string> {
   return getSiteUrl()
 }
 
+export type PrepareSubscriptionCheckoutResult =
+  | {
+      ok: true
+      checkoutUrl: string
+      probeUrl: string
+      gatewayOrigin: string
+      expiresAt: number
+    }
+  | { ok: false; error: string }
+
+/**
+ * Mints a short-lived HMAC-signed checkout URL targeting jaliz.noxte.ir without
+ * blocking on database or ZarinPal network calls, enabling instant redirect from UI.
+ */
+export async function prepareSubscriptionCheckoutAction(): Promise<PrepareSubscriptionCheckoutResult> {
+  const userId = await getSessionUserId()
+  if (!userId) {
+    return { ok: false, error: "برای خرید اشتراک ابتدا وارد شوید." }
+  }
+
+  const returnOrigin = await getRequestOrigin()
+  const { token, expiresAt } = createCheckoutToken({
+    kind: "subscription",
+    userId,
+    returnOrigin,
+  })
+  const gatewayOrigin = getPaymentGatewayBaseUrl().replace(/\/$/, "")
+  const checkoutUrl = buildPaymentCheckoutUrl(gatewayOrigin, token)
+
+  return {
+    ok: true,
+    checkoutUrl,
+    probeUrl: `${checkoutUrl}&probe=1`,
+    gatewayOrigin,
+    expiresAt,
+  }
+}
+
 export type CreateSubscriptionPaymentResult =
   | { ok: true; paymentUrl: string }
   | { ok: false; error: string }
@@ -53,71 +97,13 @@ export async function createSubscriptionPaymentAction(): Promise<CreateSubscript
     return { ok: false, error: "برای خرید اشتراک ابتدا وارد شوید." }
   }
 
-  const user = await prisma.user.findUnique({ where: { id: userId } })
-  if (!user || !user.isActive) {
-    return { ok: false, error: "حساب کاربری معتبر نیست." }
-  }
-
   const returnOrigin = await getRequestOrigin()
-  const callbackUrl = getPaymentCallbackUrl()
-
-  let zarinpal
-  try {
-    zarinpal = await requestZarinpalPayment({
-      amountRial: SUBSCRIPTION_PRICE_RIAL,
-      description: SUBSCRIPTION_DESCRIPTION_FA,
-      callbackUrl,
-      email: user.email,
-      mobile: user.phone,
-    })
-  } catch (err) {
-    console.error("ZarinPal request error:", err)
-    return { ok: false, error: "ارتباط با درگاه پرداخت برقرار نشد. دوباره تلاش کنید." }
+  const initiated = await initiateSubscriptionPayment({ userId, returnOrigin })
+  if (!initiated.ok) {
+    return initiated
   }
 
-  if (!zarinpal.ok) {
-    console.error("ZarinPal request rejected:", zarinpal, "callback:", callbackUrl)
-    return {
-      ok: false,
-      error: zarinpalErrorMessageFa(
-        zarinpal.code,
-        zarinpal.message || "درگاه پرداخت درخواست را رد کرد. دوباره تلاش کنید.",
-      ),
-    }
-  }
-
-  const paymentData = {
-    userId,
-    authority: zarinpal.authority,
-    amount: SUBSCRIPTION_PRICE_RIAL,
-    status: "pending",
-    description: SUBSCRIPTION_DESCRIPTION_FA,
-    buyerNotes: JSON.stringify({ returnOrigin, kind: "subscription" }),
-  }
-
-  try {
-    await prisma.payment.create({
-      data: paymentData,
-    })
-  } catch (err) {
-    console.error("Payment create error, attempting auto-heal migration:", err)
-    try {
-      if (typeof (prisma as any)?.ensureDatabaseSchema === "function") {
-        await (prisma as any).ensureDatabaseSchema()
-      }
-      await prisma.payment.create({
-        data: paymentData,
-      })
-    } catch (retryErr) {
-      console.error("Payment create retry failed:", retryErr)
-      return {
-        ok: false,
-        error: "جدول پرداخت هنوز روی دیتابیس آماده نیست. بعد از مایگریشن دوباره تلاش کنید.",
-      }
-    }
-  }
-
-  return { ok: true, paymentUrl: getPaymentGatewayForwardUrl(zarinpal.authority) }
+  return { ok: true, paymentUrl: getPaymentGatewayForwardUrl(initiated.authority) }
 }
 
 export type VerifySubscriptionPaymentResult =
@@ -217,14 +203,29 @@ export async function createMarketplacePaymentAction(
     return { ok: false, error: "برای خرید آنلاین ابتدا وارد حساب کاربری خود شوید." }
   }
 
-  const user = await prisma.user.findUnique({ where: { id: userId } })
+  const [user, listing, shippingFeeToman, returnOrigin] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: { isActive: true, email: true, phone: true },
+    }),
+    prisma.marketplaceListing.findUnique({
+      where: { id: input.listingId },
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        mode: true,
+        price: true,
+        ownerId: true,
+      },
+    }),
+    getShippingFeeAction(),
+    getRequestOrigin(),
+  ])
+
   if (!user || !user.isActive) {
     return { ok: false, error: "حساب کاربری معتبر نیست." }
   }
-
-  const listing = await prisma.marketplaceListing.findUnique({
-    where: { id: input.listingId },
-  })
 
   if (!listing) {
     return { ok: false, error: "آگهی مورد نظر یافت نشد." }
@@ -243,11 +244,9 @@ export async function createMarketplacePaymentAction(
   }
 
   // Calculate items and shipping fee
-  const shippingFeeToman = await getShippingFeeAction()
   const totalToman = listing.price + shippingFeeToman
   const amountRial = totalToman * 10
   const description = `خرید آنلاین ${listing.title} در جالیز`
-  const returnOrigin = await getRequestOrigin()
   const callbackUrl = getPaymentCallbackUrl()
 
   let zarinpal
@@ -282,38 +281,26 @@ export async function createMarketplacePaymentAction(
     returnOrigin,
   })
 
-  const paymentData = {
-    userId,
-    listingId: listing.id,
-    type: "marketplace",
-    authority: zarinpal.authority,
-    amount: amountRial,
-    status: "pending",
-    description,
-    buyerPhone: input.buyerPhone?.trim() || user.phone || null,
-    buyerAddress: input.buyerAddress?.trim() || null,
-    buyerNotes: orderMetadata,
-  }
+  const created = await createPaymentRecordWithAutoHeal(
+    {
+      userId,
+      listingId: listing.id,
+      type: "marketplace",
+      authority: zarinpal.authority,
+      amount: amountRial,
+      status: "pending",
+      description,
+      buyerPhone: input.buyerPhone?.trim() || user.phone || null,
+      buyerAddress: input.buyerAddress?.trim() || null,
+      buyerNotes: orderMetadata,
+    },
+    "Marketplace payment record create",
+  )
 
-  try {
-    await prisma.payment.create({
-      data: paymentData,
-    })
-  } catch (err) {
-    console.error("Marketplace payment record create error, attempting auto-heal migration:", err)
-    try {
-      if (typeof (prisma as any)?.ensureDatabaseSchema === "function") {
-        await (prisma as any).ensureDatabaseSchema()
-      }
-      await prisma.payment.create({
-        data: paymentData,
-      })
-    } catch (retryErr) {
-      console.error("Marketplace payment record create retry error:", retryErr)
-      return {
-        ok: false,
-        error: "خطا در ثبت رکورد پرداخت روی پایگاه داده. لطفاً دوباره تلاش کنید.",
-      }
+  if (!created) {
+    return {
+      ok: false,
+      error: "خطا در ثبت رکورد پرداخت روی پایگاه داده. لطفاً دوباره تلاش کنید.",
     }
   }
 
@@ -344,21 +331,42 @@ export async function createMarketplaceCartPaymentAction(
     return { ok: false, error: "برای خرید آنلاین ابتدا وارد حساب کاربری خود شوید." }
   }
 
-  const user = await prisma.user.findUnique({ where: { id: userId } })
-  if (!user || !user.isActive) {
-    return { ok: false, error: "حساب کاربری معتبر نیست." }
-  }
-
   if (!input.items || input.items.length === 0) {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { isActive: true },
+    })
+    if (!user || !user.isActive) {
+      return { ok: false, error: "حساب کاربری معتبر نیست." }
+    }
     return { ok: false, error: "سبد خرید شما خالی است." }
   }
 
-  // Fetch all listings in the cart
   const listingIds = input.items.map((i) => i.listingId)
-  const listings = await prisma.marketplaceListing.findMany({
-    where: { id: { in: listingIds } },
-    include: { owner: true },
-  })
+  const [user, listings, shippingFeeToman, returnOrigin] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: { isActive: true, email: true, phone: true },
+    }),
+    prisma.marketplaceListing.findMany({
+      where: { id: { in: listingIds } },
+      select: {
+        id: true,
+        title: true,
+        price: true,
+        mode: true,
+        status: true,
+        ownerId: true,
+        owner: { select: { fullName: true } },
+      },
+    }),
+    getShippingFeeAction(),
+    getRequestOrigin(),
+  ])
+
+  if (!user || !user.isActive) {
+    return { ok: false, error: "حساب کاربری معتبر نیست." }
+  }
 
   if (listings.length !== listingIds.length) {
     return { ok: false, error: "برخی از کالاهای موجود در سبد خرید یافت نشدند." }
@@ -404,13 +412,11 @@ export async function createMarketplaceCartPaymentAction(
     })
   }
 
-  const shippingFeeToman = await getShippingFeeAction()
   const totalToman = itemsSubtotalToman + shippingFeeToman
   const amountRial = totalToman * 10
 
   const sellerName = listings[0].owner.fullName || "فروشنده جالیز"
   const description = `خرید آنلاین ${input.items.length} کالا از ${sellerName} در جالیز`
-  const returnOrigin = await getRequestOrigin()
   const callbackUrl = getPaymentCallbackUrl()
 
   let zarinpal
@@ -448,38 +454,26 @@ export async function createMarketplaceCartPaymentAction(
     returnOrigin,
   })
 
-  const paymentData = {
-    userId,
-    listingId: listings[0].id,
-    type: "marketplace",
-    authority: zarinpal.authority,
-    amount: amountRial,
-    status: "pending",
-    description,
-    buyerPhone: input.buyerPhone?.trim() || user.phone || null,
-    buyerAddress: input.buyerAddress?.trim() || null,
-    buyerNotes: orderMetadata,
-  }
+  const created = await createPaymentRecordWithAutoHeal(
+    {
+      userId,
+      listingId: listings[0].id,
+      type: "marketplace",
+      authority: zarinpal.authority,
+      amount: amountRial,
+      status: "pending",
+      description,
+      buyerPhone: input.buyerPhone?.trim() || user.phone || null,
+      buyerAddress: input.buyerAddress?.trim() || null,
+      buyerNotes: orderMetadata,
+    },
+    "Marketplace cart payment record create",
+  )
 
-  try {
-    await prisma.payment.create({
-      data: paymentData,
-    })
-  } catch (err) {
-    console.error("Marketplace cart payment record create error, attempting auto-heal migration:", err)
-    try {
-      if (typeof (prisma as any)?.ensureDatabaseSchema === "function") {
-        await (prisma as any).ensureDatabaseSchema()
-      }
-      await prisma.payment.create({
-        data: paymentData,
-      })
-    } catch (retryErr) {
-      console.error("Marketplace cart payment record create retry error:", retryErr)
-      return {
-        ok: false,
-        error: "خطا در ثبت رکورد پرداخت روی پایگاه داده. لطفاً دوباره تلاش کنید.",
-      }
+  if (!created) {
+    return {
+      ok: false,
+      error: "خطا در ثبت رکورد پرداخت روی پایگاه داده. لطفاً دوباره تلاش کنید.",
     }
   }
 
@@ -504,7 +498,7 @@ export async function verifyMarketplacePayment(
 
   const payment = await prisma.payment.findUnique({
     where: { authority },
-    include: { listing: true, user: true },
+    include: { listing: { select: { id: true, title: true, ownerId: true } } },
   })
 
   if (!payment) {

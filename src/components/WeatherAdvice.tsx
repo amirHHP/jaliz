@@ -1,11 +1,12 @@
 "use client"
 
-import React, { useState, useEffect, useCallback, useMemo } from "react"
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react"
 import { useLanguage } from "@/components/LanguageProvider"
 import { useAuth } from "@/components/AuthProvider"
 import { usePlants } from "@/components/PlantsProvider"
-import { getUserPlantsAction, getWateringStreakAction } from "@/app/actions/plants"
+import { getUserPlantsAction } from "@/app/actions/plants"
 import { getWeatherAdviceAction } from "@/app/actions/ai"
+import { getWateringStreakDeduped } from "@/lib/streak-client"
 import { isSubscriptionActive } from "@/lib/subscription"
 import { getCachedDailyAdvice, setCachedDailyAdvice } from "@/lib/daily-advice-cache"
 import { partitionCareTasks } from "@/lib/care-tasks"
@@ -39,21 +40,24 @@ const PLAYFUL_TIPS_EN = [
  */
 export function WeatherAdvice() {
   const { user } = useAuth()
+  const userId = user?.id ?? null
   const subscribed = isSubscriptionActive(user?.subscriptionExpiresAt)
   const { language } = useLanguage()
   const isFa = language === "fa"
-  const { plants } = usePlants()
+  const { plants, ready: plantsReady } = usePlants()
 
   const [advice, setAdvice] = useState<string | null>(() => {
-    if (typeof window === "undefined" || !user?.id || !subscribed) return null
-    return getCachedDailyAdvice(user.id)
+    if (typeof window === "undefined" || !userId || !subscribed) return null
+    return getCachedDailyAdvice(userId)
   })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [userLocation, setUserLocation] = useState<string>("")
+  const [locationReady, setLocationReady] = useState(false)
   const [activeStreak, setActiveStreak] = useState<number>(0)
   const [tipIndex, setTipIndex] = useState<number | null>(null)
   const [currentHour, setCurrentHour] = useState<number>(12)
+  const inFlightAdviceRef = useRef(false)
 
   // Sync user location from localStorage
   useEffect(() => {
@@ -63,6 +67,7 @@ export function WeatherAdvice() {
     } else {
       setUserLocation(language === "en" ? "Tehran, IR" : "تهران، ایران")
     }
+    setLocationReady(true)
   }, [language])
 
   // Avoid hydration mismatch by reading hour on client
@@ -70,12 +75,12 @@ export function WeatherAdvice() {
     setCurrentHour(new Date().getHours())
   }, [])
 
-  // Sync streak
+  // Sync streak (deduplicated with WateringSchedule)
   useEffect(() => {
     let cancelled = false
     async function loadStreak() {
       try {
-        const res = await getWateringStreakAction()
+        const res = await getWateringStreakDeduped()
         if (!cancelled && res && typeof res.streak === "number") {
           setActiveStreak(res.streak)
         }
@@ -83,13 +88,13 @@ export function WeatherAdvice() {
         console.error("Failed to load streak in WeatherAdvice:", err)
       }
     }
-    if (subscribed && user?.id) {
+    if (subscribed && userId) {
       void loadStreak()
     }
     return () => {
       cancelled = true
     }
-  }, [subscribed, user?.id])
+  }, [subscribed, userId])
 
   // Derive care task status for mascot
   const carePartition = useMemo(() => {
@@ -151,10 +156,11 @@ export function WeatherAdvice() {
   // Fetch advice implementation
   const fetchAdvice = useCallback(
     async (forceRefresh = false) => {
-      if (!user?.id || !subscribed) return
+      if (!userId || !subscribed) return
+      if (inFlightAdviceRef.current) return
 
       if (!forceRefresh) {
-        const cached = getCachedDailyAdvice(user.id)
+        const cached = getCachedDailyAdvice(userId)
         if (cached) {
           setAdvice(cached)
           setLoading(false)
@@ -162,27 +168,25 @@ export function WeatherAdvice() {
         }
       }
 
+      inFlightAdviceRef.current = true
       setLoading(true)
       setError(null)
 
       try {
-        let userPlants: unknown[] = []
-        const data = await getUserPlantsAction()
-        if (data) {
-          userPlants = data.map((p: any) => ({
-            name: p.name,
-            type: p.type,
-            locationType: p.locationType,
-            lightExposure: p.lightExposure,
-            potType: p.potType,
-            growingMedium: p.growingMedium,
-            hasDrainage: p.hasDrainage,
-            recentlyReplanted: p.recentlyReplanted,
-            lastSoilChange: p.lastSoilChange
-              ? new Date(p.lastSoilChange).toISOString().split("T")[0]
-              : null,
-          }))
-        }
+        const sourcePlants = plantsReady ? plants : await getUserPlantsAction()
+        const userPlants = (sourcePlants || []).map((p) => ({
+          name: p.name,
+          type: p.type,
+          locationType: p.locationType,
+          lightExposure: p.lightExposure,
+          potType: p.potType,
+          growingMedium: p.growingMedium,
+          hasDrainage: p.hasDrainage,
+          recentlyReplanted: p.recentlyReplanted,
+          lastSoilChange: p.lastSoilChange
+            ? new Date(p.lastSoilChange).toISOString().split("T")[0]
+            : null,
+        }))
 
         const mockLocation = { latitude: 35.6892, longitude: 51.3890 }
 
@@ -204,9 +208,7 @@ export function WeatherAdvice() {
             : JSON.stringify(responseData.advice)
 
         setAdvice(adviceText)
-        if (user?.id) {
-          setCachedDailyAdvice(user.id, adviceText)
-        }
+        setCachedDailyAdvice(userId, adviceText)
       } catch (err: unknown) {
         setError(
           err instanceof Error
@@ -216,24 +218,26 @@ export function WeatherAdvice() {
             : "An error occurred while fetching advice."
         )
       } finally {
+        inFlightAdviceRef.current = false
         setLoading(false)
       }
     },
-    [user?.id, subscribed, userLocation, language, isFa]
+    [userId, subscribed, userLocation, language, isFa, plantsReady, plants]
   )
 
-  // Automated fetch on mount
+  // Automated fetch on mount (wait until location & plants context are ready)
   useEffect(() => {
-    if (!subscribed || !user?.id) return
+    if (!subscribed || !userId || !locationReady) return
 
-    const cached = getCachedDailyAdvice(user.id)
+    const cached = getCachedDailyAdvice(userId)
     if (cached) {
       setAdvice(cached)
       return
     }
 
+    if (!plantsReady) return
     void fetchAdvice(false)
-  }, [subscribed, user?.id, fetchAdvice])
+  }, [subscribed, userId, locationReady, plantsReady, fetchAdvice])
 
   if (!subscribed) {
     return null

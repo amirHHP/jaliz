@@ -23,6 +23,7 @@ import { useLanguage } from "@/components/LanguageProvider"
 import { Button } from "@/components/ui/button"
 import { getShippingFeeAction } from "@/app/actions/settings"
 import { createMarketplaceCartPaymentAction } from "@/app/actions/payments"
+import { preconnectPaymentGateway } from "@/lib/gateway-preconnect"
 import { formatToman } from "./listing-helpers"
 
 export function CartDrawer() {
@@ -48,9 +49,10 @@ export function CartDrawer() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // Fetch current shipping fee when drawer opens
+  // Fetch current shipping fee and preconnect gateway when drawer opens
   useEffect(() => {
     if (isCartOpen) {
+      preconnectPaymentGateway()
       getShippingFeeAction().then((fee) => {
         if (typeof fee === "number" && fee >= 0) {
           setShippingFee(fee)

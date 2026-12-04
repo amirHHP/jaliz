@@ -9,6 +9,7 @@ import {
   getRelatedPosts,
 } from "@/lib/blogTopics"
 import { generateHowToSchema, isTutorialPost } from "@/lib/blogHowTo"
+import { getBlogCoverImage, getMatchingWikiPlantForPost } from "@/lib/seo-links"
 
 interface Props {
   params: Promise<{ slug: string }>
@@ -34,8 +35,23 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const description = post.description.slice(0, 160)
   const canonical = blogCanonicalUrl(post.slug)
   const alternate = getAlternatePost(post, blogPosts)
-  const faUrl = post.lang === "fa" ? canonical : alternate ? blogCanonicalUrl(alternate.slug) : canonical
-  const enUrl = post.lang === "en" ? canonical : alternate ? blogCanonicalUrl(alternate.slug) : canonical
+  const coverImage = getBlogCoverImage(post)
+  const coverImageUrl = `${BLOG_SITE_URL}${coverImage}`
+
+  const languages: Record<string, string> =
+    post.lang === "fa"
+      ? { "fa-IR": canonical, "x-default": canonical }
+      : { "en-US": canonical }
+
+  if (alternate && alternate.lang !== post.lang) {
+    const altUrl = blogCanonicalUrl(alternate.slug)
+    if (alternate.lang === "en") {
+      languages["en-US"] = altUrl
+    } else {
+      languages["fa-IR"] = altUrl
+      languages["x-default"] = altUrl
+    }
+  }
 
   return {
     title: post.title,
@@ -43,11 +59,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     keywords: post.keywords,
     alternates: {
       canonical,
-      languages: {
-        "fa-IR": faUrl,
-        "en-US": enUrl,
-        "x-default": faUrl,
-      },
+      languages,
     },
     openGraph: {
       title: post.title,
@@ -57,11 +69,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       authors: [post.author],
       locale: post.lang === "fa" ? "fa_IR" : "en_US",
       url: canonical,
+      images: [
+        {
+          url: coverImageUrl,
+          width: 1200,
+          height: 675,
+          alt: post.title,
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",
       title: post.title,
       description,
+      images: [coverImageUrl],
     },
   }
 }
@@ -77,12 +98,17 @@ export default async function BlogPostPage({ params }: Props) {
   const relatedPosts = getRelatedPosts(post, blogPosts, 2)
   const canonical = blogCanonicalUrl(post.slug)
   const inLanguage = post.lang === "fa" ? "fa-IR" : "en-US"
+  const coverImage = getBlogCoverImage(post)
+  const coverImageUrl = `${BLOG_SITE_URL}${coverImage}`
+  const matchingWiki = getMatchingWikiPlantForPost(post)
+  const alternate = getAlternatePost(post, blogPosts)
 
   const graph: Array<Record<string, unknown>> = [
     {
       "@type": "Article",
       headline: post.title,
       description: post.description,
+      image: [coverImageUrl],
       datePublished: post.publishedAtIso,
       inLanguage,
       mainEntityOfPage: canonical,
@@ -153,7 +179,31 @@ export default async function BlogPostPage({ params }: Props) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <BlogPostClient post={post} relatedPosts={relatedPosts} />
+      <BlogPostClient
+        post={post}
+        relatedPosts={relatedPosts}
+        coverImage={coverImage}
+        matchingWikiPlant={
+          matchingWiki
+            ? {
+                slug: matchingWiki.slug,
+                nameFa: matchingWiki.nameFa,
+                nameEn: matchingWiki.nameEn,
+                difficulty: matchingWiki.difficulty,
+                defaultIntervalDays: matchingWiki.care.watering.defaultIntervalDays,
+              }
+            : undefined
+        }
+        alternatePost={
+          alternate
+            ? {
+                slug: alternate.slug,
+                title: alternate.title,
+                lang: alternate.lang,
+              }
+            : undefined
+        }
+      />
     </>
   )
 }

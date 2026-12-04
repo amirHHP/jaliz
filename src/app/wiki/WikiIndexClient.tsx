@@ -1,7 +1,8 @@
 "use client"
 
-import { useState, useMemo } from "react"
+import { Suspense, useEffect, useState, useMemo } from "react"
 import Link from "next/link"
+import { useSearchParams } from "next/navigation"
 import { Header } from "@/components/Header"
 import { WikiPlant } from "@/lib/wikiData"
 import { Card, CardContent } from "@/components/ui/card"
@@ -37,6 +38,15 @@ const CATEGORIES: WikiCategoryOption[] = [
   { key: "low-light", label: "مناسب آپارتمان کم‌نور ⛅" },
   { key: "pet-safe", label: "امن برای حیوانات خانگی 🐾" },
 ]
+
+function WikiSearchParamSync({ setSearchQuery }: { setSearchQuery: (q: string) => void }) {
+  const searchParams = useSearchParams()
+  useEffect(() => {
+    const q = searchParams.get("q") || searchParams.get("query")
+    if (q) setSearchQuery(q.trim())
+  }, [searchParams, setSearchQuery])
+  return null
+}
 
 export function WikiIndexClient({ plants }: WikiIndexClientProps) {
   const [searchQuery, setSearchQuery] = useState("")
@@ -83,6 +93,9 @@ export function WikiIndexClient({ plants }: WikiIndexClientProps) {
       className="min-h-screen bg-[#fcfaf8] selection:bg-emerald-200 selection:text-emerald-900"
       dir="rtl"
     >
+      <Suspense fallback={null}>
+        <WikiSearchParamSync setSearchQuery={setSearchQuery} />
+      </Suspense>
       <Header />
 
       {/* Hero Header Section */}
@@ -200,6 +213,17 @@ export function WikiIndexClient({ plants }: WikiIndexClientProps) {
                   key={plant.slug}
                   className="group flex flex-col bg-white border-slate-200/70 hover:border-emerald-300 hover:shadow-lg transition-all duration-300 rounded-3xl overflow-hidden"
                 >
+                  <Link href={`/wiki/${encodedSlug}`} className="block aspect-video w-full overflow-hidden bg-emerald-50">
+                    <img
+                      src={plant.coverImage}
+                      alt={`تصویر ${plant.nameFa} (${plant.nameEn})`}
+                      width={1200}
+                      height={675}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                  </Link>
                   <CardContent className="p-6 flex flex-col justify-between flex-grow space-y-5">
                     {/* Top Row: Difficulty & Pet Safety */}
                     <div className="flex items-center justify-between gap-2">

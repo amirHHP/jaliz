@@ -18,8 +18,8 @@ import {
   getWateringLogAction,
   updatePlantsLastWateredAction,
   markWateringDoneAction,
-  getWateringStreakAction,
 } from "@/app/actions/plants"
+import { getWateringStreakDeduped, invalidateWateringStreakCache } from "@/lib/streak-client"
 import { Button } from "@/components/ui/button"
 import { isSubscriptionActive } from "@/lib/subscription"
 import { toLocalDateString } from "@/lib/relative-date"
@@ -45,13 +45,14 @@ export function WateringSchedule() {
   const [sessionWateredIds, setSessionWateredIds] = useState<Set<string>>(new Set())
 
   const today = toLocalDateString()
+  const userId = user?.id ?? null
   const subscribed = isSubscriptionActive(user?.subscriptionExpiresAt)
 
   // Load XP from localStorage
   useEffect(() => {
-    if (!user?.id) return
+    if (!userId) return
     try {
-      const stored = localStorage.getItem(`jaliz_gardener_xp_${user.id}`)
+      const stored = localStorage.getItem(`jaliz_gardener_xp_${userId}`)
       if (stored) {
         const parsed = parseInt(stored, 10)
         if (!isNaN(parsed) && parsed >= 0) {
@@ -61,29 +62,29 @@ export function WateringSchedule() {
     } catch {
       // Ignore storage errors
     }
-  }, [user?.id])
+  }, [userId])
 
   const saveXp = useCallback(
     (newXp: number) => {
       setXp(newXp)
-      if (user?.id) {
+      if (userId) {
         try {
-          localStorage.setItem(`jaliz_gardener_xp_${user.id}`, String(newXp))
+          localStorage.setItem(`jaliz_gardener_xp_${userId}`, String(newXp))
         } catch {
           // Ignore
         }
       }
     },
-    [user?.id]
+    [userId]
   )
 
   // Load data: check today's watering log and calculate streak
   const loadData = useCallback(async () => {
-    if (!user || !subscribed) return
+    if (!userId || !subscribed) return
     try {
       const [logData, streakRes] = await Promise.all([
         getWateringLogAction(today),
-        getWateringStreakAction(),
+        getWateringStreakDeduped(),
       ])
       setIsDone(!!logData)
       if (streakRes && typeof streakRes.streak === "number") {
@@ -92,7 +93,7 @@ export function WateringSchedule() {
     } catch (e) {
       console.error("Failed to load watering schedule data:", e)
     }
-  }, [user, today, subscribed])
+  }, [userId, today, subscribed])
 
   useEffect(() => {
     if (status === "authenticated" && subscribed) {
@@ -156,6 +157,7 @@ export function WateringSchedule() {
       const nextCompleted = actualCompletedCount + 1
       if (nextCompleted >= dueItems.length && dueItems.length > 0) {
         await markWateringDoneAction(today)
+        invalidateWateringStreakCache()
         const bonusXp = getXpForAction("daily_complete")
         saveXp(nextXp + bonusXp)
         setIsDone(true)
@@ -192,6 +194,7 @@ export function WateringSchedule() {
       }
 
       await markWateringDoneAction(today)
+      invalidateWateringStreakCache()
 
       const earnedXp =
         unwateredIds.length * getXpForAction("water_plant") + getXpForAction("daily_complete")

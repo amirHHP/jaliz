@@ -273,7 +273,24 @@ export function PlantModal({ plant, initialLogs, onClose, onSave, onDelete }: Pl
     try {
       const modelName = localStorage.getItem("jaliz-model") || "gemini-1.5-pro"
       const lang = localStorage.getItem("jaliz-lang") || "en"
-      const data = await analyzePlantAction({ image, name, language: lang, model_name: modelName })
+      let analysisImage = image
+      if (analysisImage && !analysisImage.startsWith("data:")) {
+        try {
+          const resp = await fetch(analysisImage)
+          if (resp.ok) {
+            const blob = await resp.blob()
+            analysisImage = await new Promise<string>((resolve, reject) => {
+              const reader = new FileReader()
+              reader.onloadend = () => resolve(String(reader.result || ""))
+              reader.onerror = () => reject(new Error("Failed to read image"))
+              reader.readAsDataURL(blob)
+            })
+          }
+        } catch {
+          analysisImage = ""
+        }
+      }
+      const data = await analyzePlantAction({ image: analysisImage, name, language: lang, model_name: modelName })
       if (data && data.error) {
         throw new Error(data.error)
       }

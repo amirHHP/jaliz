@@ -24,16 +24,20 @@ describe("isImmutableStaticPath", () => {
 })
 
 describe("isImagePath", () => {
-  it("detects by extension or destination", () => {
+  it("detects by extension, /media/ prefix, or destination", () => {
     expect(isImagePath("/logo-vertical.jpg")).toBe(true)
+    expect(isImagePath("/media/plants/plant-1")).toBe(true)
+    expect(isImagePath("/media/listings/listing-1")).toBe(true)
     expect(isImagePath("/foo", "image")).toBe(true)
     expect(isImagePath("/sw.js")).toBe(false)
   })
 })
 
 describe("shouldBypassCache", () => {
-  it("bypasses API and non-GET", () => {
+  it("bypasses API, payments, and non-GET", () => {
     expect(shouldBypassCache("/api/plants", "GET")).toBe(true)
+    expect(shouldBypassCache("/payments/checkout", "GET")).toBe(true)
+    expect(shouldBypassCache("/payments/callback", "GET")).toBe(true)
     expect(shouldBypassCache("/", "POST")).toBe(true)
     expect(shouldBypassCache("/", "GET")).toBe(false)
   })

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useRef, useEffect } from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { track } from "@vercel/analytics"
 import { useLanguage } from "@/components/LanguageProvider"
@@ -356,19 +357,11 @@ export default function SmartDiagnosisPage() {
     setDraft(prev => ({ ...prev, [key]: value }))
   }
 
-  if (status === "loading") {
-    return (
-      <div className="h-screen w-screen flex items-center justify-center bg-gradient-to-b from-emerald-50 via-white to-emerald-50">
-        <Loader2 className="h-6 w-6 animate-spin text-emerald-600" />
-      </div>
-    )
-  }
-
   const isGuest = status !== "authenticated" || !user
 
   return (
-    <div className="h-screen w-screen flex items-center justify-center bg-slate-50 md:p-6 p-0 overflow-hidden" dir={isRtl ? "rtl" : "ltr"}>
-      <div className="w-full max-w-md h-full md:h-[85vh] md:max-h-[780px] bg-white md:rounded-3xl md:border md:border-slate-100 md:shadow-2xl flex flex-col relative overflow-hidden">
+    <div className="min-h-screen w-full flex flex-col items-center justify-start bg-slate-50 md:py-8 md:px-6 p-0 overflow-x-hidden" dir={isRtl ? "rtl" : "ltr"}>
+      <div className="w-full max-w-md md:max-w-lg min-h-[78vh] md:min-h-[680px] bg-white md:rounded-3xl md:border md:border-slate-100 md:shadow-2xl flex flex-col relative overflow-hidden">
         {/* Decorative background blobs */}
         <div className="absolute top-[-50px] right-[-50px] w-32 h-32 bg-emerald-100 rounded-full blur-3xl opacity-40 pointer-events-none" />
         <div className="absolute bottom-[-50px] left-[-50px] w-40 h-40 bg-sky-100 rounded-full blur-3xl opacity-40 pointer-events-none" />
@@ -378,7 +371,7 @@ export default function SmartDiagnosisPage() {
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-emerald-500 animate-pulse" />
             <h1 className="text-base text-slate-800 font-bold">
-              {t("smart_diag_title")}
+              {isRtl ? "تشخیص آنلاین بیماری و آفت گیاهان با هوش مصنوعی" : t("smart_diag_title")}
             </h1>
           </div>
           <Button 
@@ -1006,6 +999,67 @@ export default function SmartDiagnosisPage() {
           )}
         </footer>
       </div>
+
+      {/* SSR SEO Guide & Internal Links for Plant Diagnosis */}
+      <section className="w-full max-w-2xl px-5 py-10 space-y-8 text-slate-700">
+        <div className="bg-white rounded-3xl border border-slate-200/70 p-6 sm:p-8 shadow-xs space-y-4">
+          <h2 className="text-lg sm:text-xl font-black text-slate-900">
+            {isRtl
+              ? "هوش مصنوعی جالیز چه بیماری‌ها و آفاتی را تشخیص می‌دهد؟"
+              : "What plant issues can Jaliz AI diagnose?"}
+          </h2>
+          <p className="text-sm leading-relaxed text-slate-600">
+            {isRtl
+              ? "با بارگذاری یک عکس واضح از برگ یا ساقه گیاه آپارتمانی، سیستم بینایی هوش مصنوعی جالیز الگوی لکه‌ها، تغییر رنگ، علائم تنش آبی و آفات را بررسی کرده و در چند ثانیه راهکار درمانی و برنامه آبیاری مناسب را پیشنهاد می‌دهد."
+              : "Upload a clear photo of any affected leaf or stem to detect fungal spots, watering stress, nutrient deficiencies, and common pests in seconds."}
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <Link href="/blog/علت-زرد-شدن-برگ-گیاهان" className="p-3 rounded-2xl bg-slate-50 hover:bg-emerald-50 border border-slate-100 hover:border-emerald-200 transition-colors">
+              <strong className="block text-slate-900 mb-1">زرد شدن و ریزش برگ</strong>
+              <span className="text-slate-500">تفکیک آبیاری بیش از حد، کمبود نور و کمبود آهن یا نیتروژن</span>
+            </Link>
+            <Link href="/blog/علت-لکه-های-قهوه-ای-روی-برگ" className="p-3 rounded-2xl bg-slate-50 hover:bg-emerald-50 border border-slate-100 hover:border-emerald-200 transition-colors">
+              <strong className="block text-slate-900 mb-1">لکه‌های قهوه‌ای و بیماری قارچی</strong>
+              <span className="text-slate-500">تشخیص لکه برگی قارچی، سوختگی آفتاب و پوسیدگی ریشه</span>
+            </Link>
+            <Link href="/blog/درمان-شپشک-آردآلود" className="p-3 rounded-2xl bg-slate-50 hover:bg-emerald-50 border border-slate-100 hover:border-emerald-200 transition-colors">
+              <strong className="block text-slate-900 mb-1">شپشک آردآلود، سپردار و کنه</strong>
+              <span className="text-slate-500">شناسایی توده‌های پنبه‌ای، تار عنکبوت زیر برگ و تریپس</span>
+            </Link>
+            <Link href="/blog/درمان-سفیدک-پودری" className="p-3 rounded-2xl bg-slate-50 hover:bg-emerald-50 border border-slate-100 hover:border-emerald-200 transition-colors">
+              <strong className="block text-slate-900 mb-1">سفیدک پودری و کپک برگ</strong>
+              <span className="text-slate-500">نسخه فوری درمان خانگی و قارچ‌کشی در آپارتمان</span>
+            </Link>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-3xl border border-slate-200/70 p-6 sm:p-8 shadow-xs space-y-4">
+          <h2 className="text-lg font-black text-slate-900">
+            {isRtl ? "پرسش‌های متداول تشخیص بیماری گیاه با عکس" : "Frequently Asked Questions"}
+          </h2>
+          <dl className="space-y-3 text-xs sm:text-sm">
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+              <dt className="font-bold text-slate-900">چطور عکسی بفرستم که تشخیص دقیق‌تر باشد؟</dt>
+              <dd className="text-slate-600 mt-1 leading-relaxed">
+                در نور روز (غیرمستقیم) و بدون فلاش، یک عکس نزدیک و واضح از برگ آسیب‌دیده و در صورت امکان ساقه یا سطح خاک بگیرید.
+              </dd>
+            </div>
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+              <dt className="font-bold text-slate-900">آیا نیاز به ثبت‌نام یا پرداخت هزینه دارد؟</dt>
+              <dd className="text-slate-600 mt-1 leading-relaxed">
+                خیر، اسکن و دریافت تشخیص اولیه کاملاً رایگان و بدون نیاز به ثبت‌نام است. فقط در صورت تمایل به ذخیره گیاه و یادآور آبیاری می‌توانید حساب رایگان بسازید.
+              </dd>
+            </div>
+          </dl>
+          <div className="pt-2 flex flex-wrap gap-3 text-xs font-semibold text-emerald-700">
+            <Link href="/wiki" className="hover:underline">دانشنامه تخصصی گیاهان آپارتمانی</Link>
+            <span className="text-slate-300">•</span>
+            <Link href="/blog" className="hover:underline">مقالات درمان و نگهداری</Link>
+            <span className="text-slate-300">•</span>
+            <Link href="/marketplace" className="hover:underline">خرید خاک، کود و گیاه در بازارچه</Link>
+          </div>
+        </div>
+      </section>
     </div>
   )
 }

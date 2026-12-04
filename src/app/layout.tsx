@@ -61,14 +61,11 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(getCanonicalSiteUrl()),
   title: {
-    default: "جالیز | فروشگاه گیاه، بذر و ابزار باغبانی",
+    default: "جالیز | مراقبت هوشمند از گیاهان آپارتمانی، تشخیص بیماری و بازارچه",
     template: "%s | جالیز",
   },
   description:
-    "خرید و فروش بذر، قلمه، ابزار و محصولات باغبانی. یادآور آبیاری، ثبت گیاه و مشاوره هوشمند باغبانی.",
-  alternates: {
-    canonical: "/",
-  },
+    "تشخیص آنلاین بیماری و آفت گیاهان با هوش مصنوعی، یادآور هوشمند آبیاری، دانشنامه گیاهان آپارتمانی و بازارچه خرید و فروش گیاه، بذر و ابزار باغبانی.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
@@ -76,12 +73,14 @@ export const metadata: Metadata = {
     title: "جالیز",
   },
   keywords: [
+    "مراقبت از گیاهان آپارتمانی",
+    "تشخیص بیماری گیاه با عکس",
+    "یادآور آبیاری",
+    "دانشنامه گیاهان آپارتمانی",
     "فروشگاه گیاه",
     "بذر",
     "قلمه",
     "ابزار باغبانی",
-    "یادآور آبیاری",
-    "مشاوره باغبانی",
     "jaliz",
     "جالیز",
   ],
@@ -89,12 +88,25 @@ export const metadata: Metadata = {
     type: "website",
     locale: "fa_IR",
     siteName: "جالیز",
-    title: "جالیز | فروشگاه گیاه، بذر و ابزار باغبانی",
+    url: getCanonicalSiteUrl(),
+    title: "جالیز | مراقبت هوشمند از گیاهان آپارتمانی، تشخیص بیماری و بازارچه",
     description:
-      "خرید و فروش بذر، قلمه، ابزار و محصولات باغبانی. یادآور آبیاری، ثبت گیاه و مشاوره هوشمند باغبانی.",
+      "تشخیص آنلاین بیماری گیاهان با هوش مصنوعی، یادآور آبیاری، دانشنامه تخصصی و بازارچه خرید و فروش گل و گیاه.",
+    images: [
+      {
+        url: "/screenshots/desktop.png",
+        width: 1920,
+        height: 1080,
+        alt: "جالیز - دستیار هوشمند مراقبت از گیاهان آپارتمانی",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
+    title: "جالیز | مراقبت هوشمند از گیاهان آپارتمانی، تشخیص بیماری و بازارچه",
+    description:
+      "تشخیص آنلاین بیماری گیاهان با هوش مصنوعی، یادآور آبیاری، دانشنامه تخصصی و بازارچه گل و گیاه.",
+    images: ["/screenshots/desktop.png"],
   },
 };
 
@@ -118,8 +130,16 @@ const organizationJsonLd = {
       "@id": `${SITE_URL}/#website`,
       url: SITE_URL,
       name: "جالیز",
+      inLanguage: "fa-IR",
+      description:
+        "تشخیص بیماری گیاهان با هوش مصنوعی، دانشنامه نگهداری گیاهان آپارتمانی، یادآور آبیاری و بازارچه گل و گیاه.",
       publisher: {
         "@id": `${SITE_URL}/#organization`,
+      },
+      potentialAction: {
+        "@type": "SearchAction",
+        target: `${SITE_URL}/wiki?q={search_term_string}`,
+        "query-input": "required name=search_term_string",
       },
     },
   ],

@@ -6,6 +6,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react"
 import { unwrapAuthResult } from "@/lib/auth/server-action"
@@ -112,6 +113,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [users, setUsers] = useState<User[]>([])
   const [revision, setRevision] = useState(0)
   const bump = useCallback(() => setRevision((n) => n + 1), [])
+  const inFlightUserRef = useRef<Promise<User | null> | null>(null)
+
+  const applyAuthenticatedUser = useCallback((u: User | null) => {
+    if (u) {
+      setUser((prev) => {
+        if (prev && JSON.stringify(prev) === JSON.stringify(u)) return prev
+        return u
+      })
+      setStatus("authenticated")
+      setCachedAuthUser(u)
+    } else {
+      setUser(null)
+      setStatus("unauthenticated")
+      setCachedAuthUser(null)
+    }
+  }, [])
+
+  const fetchCurrentUserDeduped = useCallback((): Promise<User | null> => {
+    if (inFlightUserRef.current) return inFlightUserRef.current
+    const p = getCurrentUser().finally(() => {
+      if (inFlightUserRef.current === p) {
+        inFlightUserRef.current = null
+      }
+    })
+    inFlightUserRef.current = p
+    return p
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -127,7 +155,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           try {
             const u = JSON.parse(e.newValue)
             if (u && typeof u.id === "string") {
-              setUser(u)
+              setUser((prev) => (prev && JSON.stringify(prev) === JSON.stringify(u) ? prev : u))
               setStatus("authenticated")
             }
           } catch {}
@@ -137,19 +165,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     window.addEventListener("storage", handleStorage)
 
     const checkAuth = (attempt = 0) => {
-      getCurrentUser()
+      fetchCurrentUserDeduped()
         .then((u) => {
           if (cancelled) return
-          if (u) {
-            setUser(u)
-            setStatus("authenticated")
-            setCachedAuthUser(u)
-          } else {
-            // Server explicitly returned null: session cookie missing or user deleted/inactive
-            setUser(null)
-            setStatus("unauthenticated")
-            setCachedAuthUser(null)
-          }
+          applyAuthenticatedUser(u)
         })
         .catch((err) => {
           if (cancelled) return
@@ -202,7 +221,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener("storage", handleStorage)
       window.removeEventListener("online", handleOnline)
     }
-  }, [])
+  }, [applyAuthenticatedUser, fetchCurrentUserDeduped])
 
   // Auto-connect to pending shop if user was invited via a shop link
   useEffect(() => {
@@ -278,22 +297,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshUser = useCallback(async (): Promise<User | null> => {
     try {
-      const u = await getCurrentUser()
-      if (u) {
-        setUser(u)
-        setStatus("authenticated")
-        setCachedAuthUser(u)
-      } else {
-        setUser(null)
-        setStatus("unauthenticated")
-        setCachedAuthUser(null)
-      }
+      const u = await fetchCurrentUserDeduped()
+      applyAuthenticatedUser(u)
       return u
     } catch (err) {
       console.error("Failed to refresh current user", err)
       return null
     }
-  }, [])
+  }, [applyAuthenticatedUser, fetchCurrentUserDeduped])
 
   const refreshUsers = useCallback(async () => {
     if (user?.role !== "admin") return

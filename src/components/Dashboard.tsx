@@ -1,13 +1,17 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef, useCallback } from "react"
 import { Header } from "@/components/Header"
 import { WeatherAdvice } from "@/components/WeatherAdvice"
 import { useAuth } from "@/components/AuthProvider"
 import { useLanguage } from "@/components/LanguageProvider"
 import { WateringSchedule } from "@/components/WateringSchedule"
 import { PlantMascot } from "@/components/mascot/PlantMascot"
-import { createSubscriptionPaymentAction } from "@/app/actions/payments"
+import {
+  createSubscriptionPaymentAction,
+  prepareSubscriptionCheckoutAction,
+} from "@/app/actions/payments"
+import { preconnectPaymentGateway } from "@/lib/gateway-preconnect"
 import { SUBSCRIPTION_PRICE_TOMAN, isSubscriptionActive } from "@/lib/subscription"
 import { Button } from "@/components/ui/button"
 import { Droplets, CloudRain, Lock, Loader2 } from "lucide-react"
@@ -30,33 +34,38 @@ export function Dashboard() {
 
   const [checkoutLoading, setCheckoutLoading] = useState(false)
   const [checkoutError, setCheckoutError] = useState<string | null>(null)
-  const [banner, setBanner] = useState<string | null>(null)
+  const [bannerState, setBannerState] = useState<
+    { kind: "subscribed" | "cancelled" | "failed"; reason?: string | null } | null
+  >(null)
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    const subscribedFlag = params.get("subscribed")
-    const payment = params.get("payment")
-    if (subscribedFlag === "1") {
-      setBanner(language === "fa" ? "اشتراک شما با موفقیت فعال شد." : "Your subscription is now active.")
-      void refreshUser()
-    } else if (payment === "cancelled") {
-      setBanner(language === "fa" ? "پرداخت لغو شد." : "Payment was cancelled.")
-    } else if (payment === "failed") {
-      setBanner(
-        language === "fa"
-          ? "تأیید پرداخت ناموفق بود. دوباره تلاش کنید."
-          : "Payment verification failed. Please try again."
-      )
-    }
-  }, [language, refreshUser])
+  const handledParamsRef = useRef(false)
+  const preparedCheckoutRef = useRef<{ url: string; expiresAt: number } | null>(null)
+  const preparePromiseRef = useRef<Promise<string | null> | null>(null)
 
-  const handleBuySubscription = async () => {
+  const banner =
+    bannerState?.kind === "subscribed"
+      ? language === "fa"
+        ? "اشتراک شما با موفقیت فعال شد."
+        : "Your subscription is now active."
+      : bannerState?.kind === "cancelled"
+        ? language === "fa"
+          ? "پرداخت لغو شد."
+          : "Payment was cancelled."
+        : bannerState?.kind === "failed"
+          ? bannerState.reason ||
+            (language === "fa"
+              ? "تأیید پرداخت ناموفق بود. دوباره تلاش کنید."
+              : "Payment verification failed. Please try again.")
+          : null
+
+  const runFallbackCheckout = useCallback(async () => {
     setCheckoutError(null)
     setCheckoutLoading(true)
     try {
       const result = await createSubscriptionPaymentAction()
       if (!result.ok) {
         setCheckoutError(result.error)
+        setCheckoutLoading(false)
         return
       }
       window.location.href = result.paymentUrl
@@ -67,9 +76,131 @@ export function Dashboard() {
           ? "شروع پرداخت ممکن نشد. دوباره تلاش کنید."
           : "Could not start checkout. Please try again."
       )
-    } finally {
       setCheckoutLoading(false)
     }
+  }, [language])
+
+  useEffect(() => {
+    if (handledParamsRef.current) return
+    handledParamsRef.current = true
+
+    const params = new URLSearchParams(window.location.search)
+    const subscribedFlag = params.get("subscribed")
+    const payment = params.get("payment")
+    const reason = params.get("reason")
+    const checkoutFallback = params.get("checkout_fallback")
+
+    if (subscribedFlag === "1") {
+      setBannerState({ kind: "subscribed" })
+      void refreshUser()
+    } else if (payment === "cancelled") {
+      setBannerState({ kind: "cancelled" })
+    } else if (payment === "failed") {
+      setBannerState({ kind: "failed", reason })
+    }
+
+    // Remove one-time callback flags from URL so remounts/refreshes don't re-trigger them.
+    if (subscribedFlag || payment || reason || checkoutFallback) {
+      params.delete("subscribed")
+      params.delete("payment")
+      params.delete("reason")
+      params.delete("checkout_fallback")
+      const nextQuery = params.toString()
+      const cleanUrl = `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ""}${window.location.hash}`
+      window.history.replaceState({}, "", cleanUrl)
+    }
+
+    if (checkoutFallback === "1" && !subscribed) {
+      try {
+        if (!sessionStorage.getItem("jaliz_checkout_fallback_done")) {
+          sessionStorage.setItem("jaliz_checkout_fallback_done", "1")
+          void runFallbackCheckout()
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, [refreshUser, subscribed, runFallbackCheckout])
+
+  // Pre-warm DNS/TLS to jaliz.noxte.ir and prepare a signed instant checkout URL
+  // while the user is viewing the locked subscription paywall.
+  useEffect(() => {
+    if (subscribed || !user?.id) {
+      preparedCheckoutRef.current = null
+      preparePromiseRef.current = null
+      return
+    }
+
+    let cancelled = false
+    preconnectPaymentGateway()
+
+    const prepare = async (): Promise<string | null> => {
+      try {
+        const prep = await prepareSubscriptionCheckoutAction()
+        if (cancelled || !prep.ok) return null
+
+        preconnectPaymentGateway(prep.gatewayOrigin)
+        const signal =
+          typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
+            ? AbortSignal.timeout(2500)
+            : undefined
+
+        const probeRes = await fetch(prep.probeUrl, {
+          mode: "cors",
+          cache: "no-store",
+          ...(signal ? { signal } : {}),
+        })
+        if (!probeRes.ok) return null
+        const data = await probeRes.json().catch(() => null)
+        if (!data?.ok) return null
+
+        if (!cancelled) {
+          preparedCheckoutRef.current = {
+            url: prep.checkoutUrl,
+            expiresAt: prep.expiresAt,
+          }
+        }
+        return prep.checkoutUrl
+      } catch {
+        return null
+      }
+    }
+
+    const promise = prepare()
+    preparePromiseRef.current = promise
+
+    return () => {
+      cancelled = true
+    }
+  }, [subscribed, user?.id])
+
+  const handleBuySubscription = async () => {
+    setCheckoutError(null)
+    setCheckoutLoading(true)
+    try {
+      sessionStorage.removeItem("jaliz_checkout_fallback_done")
+    } catch {
+      // Ignore storage errors
+    }
+
+    const cached = preparedCheckoutRef.current
+    if (cached && Date.now() < cached.expiresAt - 60_000) {
+      window.location.href = cached.url
+      return
+    }
+
+    if (preparePromiseRef.current) {
+      const preparedUrl = await preparePromiseRef.current
+      const fresh = preparedCheckoutRef.current
+      if (preparedUrl && fresh && Date.now() < fresh.expiresAt - 60_000) {
+        window.location.href = preparedUrl
+        return
+      }
+    }
+
+    preparedCheckoutRef.current = null
+    preparePromiseRef.current = null
+    await runFallbackCheckout()
   }
 
   // Greet the signed-in user by their first name for the locked view

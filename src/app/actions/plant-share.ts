@@ -5,6 +5,7 @@ import { PrismaClientKnownRequestError } from "@prisma/client/runtime/library";
 import prisma from "@/lib/prisma";
 import { getSessionUserId } from "@/app/actions/auth";
 import type { Prisma } from "@prisma/client";
+import { buildMediaImageRef } from "@/lib/media-image";
 
 const MAX_GUEST_STATUS_CHARS = 5_000;
 const MAX_GUEST_LOG_IMAGE_CHARS = 550_000;
@@ -199,7 +200,7 @@ export async function getSharedProfileAction(token: string): Promise<SharedProfi
       lightExposure: p.lightExposure ?? "Bright Indirect",
       potType: p.potType ?? "Plastic",
       health: p.health ?? "Excellent",
-      image: p.image ?? undefined,
+      image: buildMediaImageRef("plants", p.id, p.image, token),
       lastWatered: toIso(p.lastWatered),
       nextWateringDate: toIso(p.nextWateringDate),
       wateringInterval: p.wateringInterval ?? 7,

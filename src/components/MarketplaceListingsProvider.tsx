@@ -16,6 +16,8 @@ export interface MarketplaceListingsContextValue {
   revision: number
   /** Start (or no-op) the heavy listings fetch. Safe to call often. */
   ensureLoaded: () => void
+  /** Seed listings from SSR so client doesn't re-fetch immediately on mount. */
+  seedListings: (initial: Listing[]) => void
   list: (filter?: ListingFilter) => Listing[]
   get: (id: string) => Listing | undefined
   create: (ownerId: string, input: CreateListingInput) => Promise<Listing>
@@ -52,9 +54,18 @@ export function MarketplaceListingsProvider({ children }: { children: React.Reac
     }
   }, [reloadListings])
 
-  // Heavy fetch only after a consumer asks for listings (marketplace / dashboard grid).
+  const seedListings = useCallback((initial: Listing[]) => {
+    if (lastFetchedAtRef.current > 0) return
+    lastFetchedAtRef.current = Date.now()
+    setListings(initial)
+    setReady(true)
+    setShouldLoad(true)
+  }, [])
+
+  // Fetch only after a consumer asks for listings and hasn't been SSR-seeded.
   useEffect(() => {
     if (!shouldLoad) return
+    if (lastFetchedAtRef.current > 0) return
     let cancelled = false
     ;(async () => {
       try {
@@ -123,13 +134,14 @@ export function MarketplaceListingsProvider({ children }: { children: React.Reac
     ready,
     revision,
     ensureLoaded,
+    seedListings,
     list,
     get,
     create,
     update,
     setCompleted,
     remove,
-  }), [ready, revision, ensureLoaded, list, get, create, update, setCompleted, remove])
+  }), [ready, revision, ensureLoaded, seedListings, list, get, create, update, setCompleted, remove])
 
   return (
     <MarketplaceListingsContext.Provider value={value}>

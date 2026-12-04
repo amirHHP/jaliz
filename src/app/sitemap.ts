@@ -4,44 +4,54 @@ import { blogPosts } from "@/lib/blogData"
 import { getAllWikiPlants } from "@/lib/wikiData"
 import { getCanonicalSiteUrl } from "@/lib/siteUrl"
 
+export const dynamic = "force-dynamic"
+
 const SITE_URL = getCanonicalSiteUrl()
+const STATIC_LAST_MODIFIED = new Date("2026-12-04T00:00:00Z")
+const WIKI_LAST_MODIFIED = new Date("2026-12-04T00:00:00Z")
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Static pages
   const staticPages: MetadataRoute.Sitemap = [
     {
       url: SITE_URL,
-      lastModified: new Date(),
+      lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: "daily",
       priority: 1.0,
     },
     {
       url: `${SITE_URL}/marketplace`,
-      lastModified: new Date(),
+      lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: "daily",
       priority: 0.9,
     },
     {
       url: `${SITE_URL}/blog`,
-      lastModified: new Date(),
+      lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: "weekly",
       priority: 0.9,
     },
     {
       url: `${SITE_URL}/wiki`,
-      lastModified: new Date(),
+      lastModified: WIKI_LAST_MODIFIED,
       changeFrequency: "weekly",
       priority: 0.9,
     },
     {
       url: `${SITE_URL}/plants/diagnose`,
-      lastModified: new Date(),
+      lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: "monthly",
       priority: 0.8,
     },
     {
+      url: `${SITE_URL}/changelog`,
+      lastModified: STATIC_LAST_MODIFIED,
+      changeFrequency: "weekly",
+      priority: 0.4,
+    },
+    {
       url: `${SITE_URL}/privacy`,
-      lastModified: new Date(),
+      lastModified: new Date("2026-06-22T00:00:00Z"),
       changeFrequency: "monthly",
       priority: 0.3,
     },
@@ -53,7 +63,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const plants = getAllWikiPlants()
     wikiPages = plants.map((plant) => ({
       url: `${SITE_URL}/wiki/${encodeURIComponent(plant.slug)}`,
-      lastModified: new Date(),
+      lastModified: WIKI_LAST_MODIFIED,
       changeFrequency: "weekly",
       priority: 0.8,
     }))

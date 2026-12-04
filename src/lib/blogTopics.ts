@@ -806,7 +806,11 @@ export function getAlternatePost(
   post: BlogPost,
   all: BlogPost[]
 ): BlogPost | undefined {
-  return all.find((candidate) => candidate.slug === post.alternateSlug)
+  if (!post.alternateSlug || post.alternateSlug === post.slug) return undefined
+  return all.find(
+    (candidate) =>
+      candidate.slug === post.alternateSlug && candidate.lang !== post.lang
+  )
 }
 
 export function blogCanonicalUrl(slug: string): string {

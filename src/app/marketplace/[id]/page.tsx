@@ -2,6 +2,9 @@ import { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { getListingWithOwnerAction } from "@/app/actions/marketplace"
 import { ListingPageClient } from "./ListingPageClient"
+import { getCanonicalSiteUrl } from "@/lib/siteUrl"
+
+const SITE_URL = getCanonicalSiteUrl()
 
 interface Props {
   params: Promise<{ id: string }>
@@ -11,15 +14,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params
   const data = await getListingWithOwnerAction(id)
   if (!data) {
-    return { title: "آگهی یافت نشد | جالیز" }
+    return { title: "آگهی یافت نشد" }
   }
 
   const { listing } = data
 
-  const title = `${listing.title} | فروشگاه جالیز`
+  const title = `${listing.title} | بازارچه`
+  const fullOgTitle = `${title} | جالیز`
   const description =
     listing.description?.slice(0, 160) ||
     `خرید و فروش ${listing.type === "seed" ? "بذر" : listing.type === "cutting" ? "قلمه" : listing.type === "tool" ? "ابزار باغبانی" : "محصول"} در فروشگاه جالیز`
+  const ogImages =
+    listing.image && !listing.image.startsWith("data:")
+      ? [listing.image]
+      : ["/screenshots/desktop.png"]
 
   return {
     title,
@@ -28,15 +36,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       canonical: `/marketplace/${listing.id}`,
     },
     openGraph: {
-      title,
+      title: fullOgTitle,
       description,
       type: "website",
-      ...(listing.image && !listing.image.startsWith("data:") ? { images: [listing.image] } : {}),
+      locale: "fa_IR",
+      url: `${SITE_URL}/marketplace/${listing.id}`,
+      images: ogImages,
     },
     twitter: {
       card: "summary_large_image",
-      title,
+      title: fullOgTitle,
       description,
+      images: ogImages,
     },
   }
 }
@@ -76,15 +87,21 @@ export default async function ListingPage({ params }: Props) {
     tool: "ابزار باغبانی",
     produce: "محصول",
   }
+  const productImage =
+    listing.image && !listing.image.startsWith("data:")
+      ? listing.image.startsWith("http")
+        ? listing.image
+        : `${SITE_URL}${listing.image}`
+      : `${SITE_URL}/screenshots/desktop.png`
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: listing.title,
     description: listing.description,
     category: typeMap[listing.type] || listing.type,
-    ...(listing.image && !listing.image.startsWith("data:")
-      ? { image: listing.image }
-      : {}),
+    image: productImage,
+    url: `${SITE_URL}/marketplace/${listing.id}`,
     offers: {
       "@type": "Offer",
       priceCurrency: "IRR",

@@ -96,56 +96,107 @@ const defaultPlantsContext: PlantsContextValue = {
 
 const PlantsContext = createContext<PlantsContextValue>(defaultPlantsContext)
 
+const PLANTS_CACHE_PREFIX = "jaliz_plants_cache_"
+
+function getCachedPlants(userId: string): Plant[] | null {
+  if (typeof window === "undefined") return null
+  try {
+    const raw = localStorage.getItem(`${PLANTS_CACHE_PREFIX}${userId}`)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    if (Array.isArray(parsed)) {
+      return parsed as Plant[]
+    }
+  } catch {}
+  return null
+}
+
+function setCachedPlants(userId: string, plants: Plant[]) {
+  if (typeof window === "undefined") return
+  try {
+    // Only cache when images are lightweight URLs (or absent) so storage quota stays tiny.
+    const slim = plants.map((p) =>
+      p.image && p.image.startsWith("data:") ? { ...p, image: undefined } : p,
+    )
+    localStorage.setItem(`${PLANTS_CACHE_PREFIX}${userId}`, JSON.stringify(slim))
+  } catch {}
+}
+
 export function PlantsProvider({ children }: { children: React.ReactNode }) {
   const { user, status } = useAuth()
+  const userId = user?.id ?? null
   const [plants, setPlants] = useState<Plant[]>([])
   const [loading, setLoading] = useState(false)
   const [ready, setReady] = useState(false)
-  const initialFetchedRef = useRef(false)
+  const fetchedForUserRef = useRef<string | null>(null)
   const lastFetchedAtRef = useRef<number>(0)
+  const inFlightRef = useRef<Promise<Plant[]> | null>(null)
 
-  const fetchPlants = useCallback(async (isSilent = false) => {
-    if (!user) {
+  const fetchPlants = useCallback(async (isSilent = false): Promise<Plant[]> => {
+    if (!userId) {
       setPlants([])
       setReady(true)
       return []
     }
-    if (!isSilent) setLoading(true)
-    try {
-      const data = await getUserPlantsAction()
-      const mapped = data.map(dbRowToPlant)
-      setPlants(mapped)
-      setReady(true)
-      lastFetchedAtRef.current = Date.now()
-      return mapped
-    } catch (e) {
-      console.error("[PlantsProvider] Failed to fetch user plants:", e)
-      return []
-    } finally {
-      if (!isSilent) setLoading(false)
+    if (inFlightRef.current) {
+      return inFlightRef.current
     }
-  }, [user])
+    if (!isSilent) setLoading(true)
+
+    let task: Promise<Plant[]> | null = null
+    task = (async () => {
+      try {
+        const data = await getUserPlantsAction()
+        const mapped = data.map(dbRowToPlant)
+        setPlants(mapped)
+        setReady(true)
+        lastFetchedAtRef.current = Date.now()
+        setCachedPlants(userId, mapped)
+        return mapped
+      } catch (e) {
+        console.error("[PlantsProvider] Failed to fetch user plants:", e)
+        return []
+      } finally {
+        if (!isSilent) setLoading(false)
+        if (inFlightRef.current === task) {
+          inFlightRef.current = null
+        }
+      }
+    })()
+
+    inFlightRef.current = task
+    return task
+  }, [userId])
 
   useEffect(() => {
-    if (status === "authenticated" && user) {
-      if (!initialFetchedRef.current) {
-        initialFetchedRef.current = true
-        fetchPlants(false)
+    if (status === "authenticated" && userId) {
+      if (fetchedForUserRef.current !== userId) {
+        fetchedForUserRef.current = userId
+        const cached = getCachedPlants(userId)
+        if (cached) {
+          setPlants(cached)
+          setReady(true)
+          setLoading(false)
+          void fetchPlants(true)
+        } else {
+          void fetchPlants(false)
+        }
       } else if (Date.now() - lastFetchedAtRef.current > 30000) {
-        fetchPlants(true)
+        void fetchPlants(true)
       }
     } else if (status === "unauthenticated") {
-      initialFetchedRef.current = false
+      fetchedForUserRef.current = null
+      lastFetchedAtRef.current = 0
       setPlants([])
       setReady(false)
       setLoading(false)
     }
-  }, [status, user, fetchPlants])
+  }, [status, userId, fetchPlants])
 
   // Listen for plant updates across the app (creation in /plants/new, diagnose, modal status logs)
   useEffect(() => {
     const handlePlantsUpdated = () => {
-      fetchPlants(true)
+      void fetchPlants(true)
     }
     window.addEventListener("jaliz:plants-updated", handlePlantsUpdated)
     return () => {
@@ -157,27 +208,39 @@ export function PlantsProvider({ children }: { children: React.ReactNode }) {
     const created = await createUserPlantAction(data)
     if (created) {
       const mapped = dbRowToPlant(created)
-      setPlants((prev) => [mapped, ...prev.filter((p) => p.id !== mapped.id)])
+      setPlants((prev) => {
+        const next = [mapped, ...prev.filter((p) => p.id !== mapped.id)]
+        if (userId) setCachedPlants(userId, next)
+        return next
+      })
       lastFetchedAtRef.current = Date.now()
     }
     return created
-  }, [])
+  }, [userId])
 
   const updatePlant = useCallback(async (id: string, patch: any) => {
     const updated = await updateUserPlantAction(id, patch)
     if (updated) {
       const mapped = dbRowToPlant(updated)
-      setPlants((prev) => prev.map((p) => (p.id === id ? mapped : p)))
+      setPlants((prev) => {
+        const next = prev.map((p) => (p.id === id ? mapped : p))
+        if (userId) setCachedPlants(userId, next)
+        return next
+      })
       lastFetchedAtRef.current = Date.now()
     }
     return updated
-  }, [])
+  }, [userId])
 
   const deletePlant = useCallback(async (id: string) => {
     await deleteUserPlantAction(id)
-    setPlants((prev) => prev.filter((p) => p.id !== id))
+    setPlants((prev) => {
+      const next = prev.filter((p) => p.id !== id)
+      if (userId) setCachedPlants(userId, next)
+      return next
+    })
     lastFetchedAtRef.current = Date.now()
-  }, [])
+  }, [userId])
 
   const value = useMemo<PlantsContextValue>(
     () => ({

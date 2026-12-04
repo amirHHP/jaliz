@@ -18,4 +18,35 @@ describe("shouldPollInbox", () => {
   it("uses a slower cadence than the previous 4s full reload", () => {
     expect(INBOX_POLL_MS).toBeGreaterThanOrEqual(15_000)
   })
+
+  it("skips polling outside marketplace routes to avoid idle requests on /schedule", () => {
+    expect(
+      shouldPollInbox({
+        authenticated: true,
+        documentHidden: false,
+        pathname: "/schedule",
+      }),
+    ).toBe(false)
+    expect(
+      shouldPollInbox({
+        authenticated: true,
+        documentHidden: false,
+        pathname: "/",
+      }),
+    ).toBe(false)
+    expect(
+      shouldPollInbox({
+        authenticated: true,
+        documentHidden: false,
+        pathname: "/marketplace",
+      }),
+    ).toBe(true)
+    expect(
+      shouldPollInbox({
+        authenticated: true,
+        documentHidden: false,
+        pathname: "/marketplace/chats",
+      }),
+    ).toBe(true)
+  })
 })

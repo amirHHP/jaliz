@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useEffect, useCallback, useRef, useSyncExternalStore } from "react"
 import { useAuth } from "@/components/AuthProvider"
 import { useLanguage } from "@/components/LanguageProvider"
+import { usePlants } from "@/components/PlantsProvider"
 import { getUserPlantsAction } from "@/app/actions/plants"
 import {
   checkAndDispatchWateringNotification,
@@ -48,6 +49,7 @@ function getServerPermissionSnapshot(): NotificationPermission | "unsupported" {
 export function WateringNotificationProvider({ children }: { children: React.ReactNode }) {
   const { status } = useAuth()
   const { language } = useLanguage()
+  const { plants: contextPlants, ready: plantsReady } = usePlants()
   const permission = useSyncExternalStore(
     subscribeToPermission,
     getPermissionSnapshot,
@@ -55,35 +57,30 @@ export function WateringNotificationProvider({ children }: { children: React.Rea
   )
   const autoCheckedRef = useRef(false)
 
-  // Auto-check once per day if permission is granted
+  // Auto-check once per day if permission is granted, reusing PlantsProvider without a duplicate fetch
   useEffect(() => {
-    if (status !== "authenticated" || autoCheckedRef.current) return
+    if (status !== "authenticated" || !plantsReady || autoCheckedRef.current) return
     if (typeof window === "undefined" || !("Notification" in window)) return
     if (Notification.permission !== "granted") return
 
     autoCheckedRef.current = true
-    void (async () => {
-      try {
-        const plants = await getUserPlantsAction()
-        if (!plants || plants.length === 0) return
+    if (!contextPlants || contextPlants.length === 0) return
 
-        await checkAndDispatchWateringNotification({
-          plants: plants.map((p) => ({
-            id: p.id,
-            name: p.name,
-            lastWatered: p.lastWatered ? new Date(p.lastWatered).toISOString() : null,
-            nextWateringDate: p.nextWateringDate ? new Date(p.nextWateringDate).toISOString() : null,
-            locationType: p.locationType ?? undefined,
-            lightExposure: p.lightExposure ?? undefined,
-            potType: p.potType ?? undefined,
-          })),
-          language: language === "fa" ? "fa" : "en",
-        })
-      } catch (err) {
-        console.error("[WateringNotificationProvider] Auto-check failed:", err)
-      }
-    })()
-  }, [status, language])
+    void checkAndDispatchWateringNotification({
+      plants: contextPlants.map((p) => ({
+        id: p.id,
+        name: p.name,
+        lastWatered: p.lastWatered ? new Date(p.lastWatered).toISOString() : null,
+        nextWateringDate: p.nextWateringDate ? new Date(p.nextWateringDate).toISOString() : null,
+        locationType: p.locationType ?? undefined,
+        lightExposure: p.lightExposure ?? undefined,
+        potType: p.potType ?? undefined,
+      })),
+      language: language === "fa" ? "fa" : "en",
+    }).catch((err) => {
+      console.error("[WateringNotificationProvider] Auto-check failed:", err)
+    })
+  }, [status, plantsReady, contextPlants, language])
 
   const requestPermissionAndNotify = useCallback(async (): Promise<boolean> => {
     if (typeof window === "undefined" || !("Notification" in window)) {
@@ -94,7 +91,7 @@ export function WateringNotificationProvider({ children }: { children: React.Rea
       const perm = await Notification.requestPermission()
       if (perm !== "granted") return false
 
-      const plants = await getUserPlantsAction()
+      const plants = plantsReady ? contextPlants : await getUserPlantsAction()
       const formattedPlants: PlantWithWateringInfo[] = (plants || []).map((p) => ({
         id: p.id,
         name: p.name,
@@ -116,7 +113,7 @@ export function WateringNotificationProvider({ children }: { children: React.Rea
       console.error("[WateringNotificationProvider] Request permission failed:", err)
       return false
     }
-  }, [language])
+  }, [language, plantsReady, contextPlants])
 
   const sendTestNotification = useCallback(
     async (overridePlants?: PlantWithWateringInfo[]): Promise<boolean> => {
@@ -127,7 +124,7 @@ export function WateringNotificationProvider({ children }: { children: React.Rea
       try {
         let plantList = overridePlants
         if (!plantList) {
-          const plants = await getUserPlantsAction()
+          const plants = plantsReady ? contextPlants : await getUserPlantsAction()
           plantList = (plants || []).map((p) => ({
             id: p.id,
             name: p.name,
@@ -150,7 +147,7 @@ export function WateringNotificationProvider({ children }: { children: React.Rea
         return false
       }
     },
-    [language],
+    [language, plantsReady, contextPlants],
   )
 
   const value: WateringNotificationContextValue = {
