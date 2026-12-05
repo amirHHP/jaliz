@@ -91,6 +91,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const description = plant.description.slice(0, 160)
   const canonical = `${SITE_URL}/wiki/${encodeURIComponent(plant.slug)}`
   const imageUrl = `${SITE_URL}${plant.coverImage}`
+  const persianAliases = (plant.alternateSlugs || []).filter((s) => /[\u0600-\u06FF]/.test(s))
 
   return {
     title,
@@ -105,6 +106,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       `خاک ${plant.nameFa}`,
       `مشکلات ${plant.nameFa}`,
       "دانشنامه گیاهان آپارتمانی",
+      ...persianAliases,
       ...plant.tags,
     ],
     alternates: {

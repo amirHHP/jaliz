@@ -412,22 +412,27 @@ export function LandingPage() {
 
           {/* Popular Encyclopedia Species */}
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
                 <Droplets className="w-5 h-5 text-emerald-600" />
                 <span>{language === "fa" ? "محبوب‌ترین گیاهان در دانشنامه جالیز" : "Popular Species Guides"}</span>
               </h2>
-              <Link href="/wiki" className="text-xs font-bold text-emerald-700 hover:underline">
-                {language === "fa" ? "مشاهده همه گیاهان ←" : "Browse all →"}
-              </Link>
+              <div className="flex items-center gap-4">
+                <Link href="/plants/finder" className="text-xs font-bold text-teal-700 hover:underline">
+                  {language === "fa" ? "تست انتخاب گیاه مناسب ←" : "Plant Finder Quiz →"}
+                </Link>
+                <Link href="/wiki" className="text-xs font-bold text-emerald-700 hover:underline">
+                  {language === "fa" ? "مشاهده همه گیاهان ←" : "Browse all →"}
+                </Link>
+              </div>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 text-xs font-semibold">
               {[
                 { slug: "سانسوریا", label: "سانسوریا (شمشیری)" },
                 { slug: "پتوس", label: "پتوس (پوتوس)" },
                 { slug: "زامیفولیا", label: "زامیفولیا" },
-                { slug: "برگ-انجیری", label: "برگ انجیری" },
-                { slug: "فیکوس", label: "فیکوس الاستیکا" },
+                { slug: "برگ-انجیری", label: "برگ انجیری (مانسترا)" },
+                { slug: "بنجامین", label: "گل بنجامین" },
                 { slug: "اسپاتی-فیلوم", label: "اسپاتی فیلوم" },
               ].map((item) => (
                 <Link
@@ -476,6 +481,7 @@ export function LandingPage() {
             <span>© ۱۴۰۵ جالیز — دستیار هوشمند مراقبت از گیاهان آپارتمانی</span>
             <div className="flex flex-wrap items-center gap-4">
               <Link href="/wiki" className="hover:text-emerald-700">دانشنامه گیاهان</Link>
+              <Link href="/plants/finder" className="hover:text-emerald-700">انتخاب گیاه مناسب</Link>
               <Link href="/blog" className="hover:text-emerald-700">وبلاگ</Link>
               <Link href="/marketplace" className="hover:text-emerald-700">بازارچه</Link>
               <Link href="/plants/diagnose" className="hover:text-emerald-700">تشخیص بیماری</Link>

@@ -221,6 +221,11 @@ export function BlogIndexClient() {
                 {language === "fa" ? "دانشنامه گیاهان" : "Plant Encyclopedia"}
               </Link>
             </Button>
+            <Button asChild variant="outline" size="sm" className="rounded-xl border-emerald-300 text-emerald-800 hover:bg-emerald-50 font-bold text-xs">
+              <Link href="/plants/finder">
+                {language === "fa" ? "انتخاب گیاه مناسب" : "Plant Finder Quiz"}
+              </Link>
+            </Button>
             <Button asChild size="sm" className="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs">
               <Link href="/plants/diagnose">
                 {language === "fa" ? "تشخیص بیماری با AI" : "AI Diagnosis"}

@@ -127,16 +127,25 @@ export function WikiIndexClient({ plants }: WikiIndexClientProps) {
                 className="w-full bg-white border border-slate-200 rounded-2xl py-3.5 pe-4 ps-11 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 shadow-sm transition-all"
               />
               <Search className="absolute start-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  className="absolute end-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-600 bg-slate-100 rounded-lg px-2 py-1"
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="absolute end-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-600 bg-slate-100 rounded-lg px-2 py-1"
+                  >
+                    پاک کردن
+                  </button>
+                )}
+              </div>
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                <Link
+                  href="/plants/finder"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white border border-emerald-200 px-3.5 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 shadow-xs transition-colors"
                 >
-                  پاک کردن
-                </button>
-              )}
-            </div>
+                  <span>نمی‌دانید کدام گیاه مناسب خانه شماست؟ تست انتخاب گیاه</span>
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                </Link>
+              </div>
           </div>
         </div>
       </section>

@@ -78,7 +78,7 @@ const existingBlogPosts: BlogPostInput[] = [
   {
     slug: "watering-houseplants-guide",
     lang: "en",
-    title: "Houseplant Watering Guide",
+    title: "How to Water Houseplants: Finger Test & Root Rot Guide",
     description: "Houseplant watering has no weekly formula. Use the finger test, pot weight, and drainage to tell thirst from root rot and stop overwatering before it kills the plant.",
     category: "Care",
     categoryEn: "care",
@@ -641,7 +641,7 @@ const existingBlogPosts: BlogPostInput[] = [
   {
     slug: "why-plant-leaves-turn-yellow",
     lang: "en",
-    title: "Yellow Houseplant Leaves",
+    title: "Why Are Plant Leaves Turning Yellow? Causes & Fixes",
     description: "Yellow leaves are a warning sign. Learn how to quickly diagnose the root cause—whether it is watering issues, light, nutrient deficiencies, or pests—and save your plant.",
     category: "Care",
     categoryEn: "care",

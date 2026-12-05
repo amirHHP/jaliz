@@ -99,6 +99,24 @@ describe("SEO audit fixes", () => {
     const urls = entries.map((e) => e.url)
     expect(urls.some((u) => u.endsWith("/changelog"))).toBe(true)
     expect(urls.some((u) => u.endsWith("/privacy"))).toBe(true)
+    expect(urls.some((u) => u.endsWith("/plants/finder"))).toBe(true)
+  })
+
+  it("expands wiki to 25 houseplants including benjamin and covers all new blog species mappings", () => {
+    const plants = getAllWikiPlants()
+    expect(plants.length).toBeGreaterThanOrEqual(25)
+
+    const benjamin = plants.find((p) => p.slug === "بنجامین")
+    const monstera = plants.find((p) => p.slug === "برگ-انجیری")
+    expect(benjamin).toBeDefined()
+    expect(monstera?.alternateSlugs).toContain("مانسترا")
+
+    const benjaminPost = blogPosts.find((p) => p.slug === "نگهداری-بنجامین")
+    const orchidPost = blogPosts.find((p) => p.slug === "نگهداری-ارکیده")
+    expect(benjaminPost).toBeDefined()
+    expect(orchidPost).toBeDefined()
+    expect(getMatchingWikiPlantForPost(benjaminPost!)?.slug).toBe("بنجامین")
+    expect(getMatchingWikiPlantForPost(orchidPost!)?.slug).toBe("ارکیده")
   })
 
   it("resolves every wiki plant coverImage and blog cover image to an existing file in public/", () => {

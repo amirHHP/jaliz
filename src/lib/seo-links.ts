@@ -4,10 +4,11 @@ import { getAllWikiPlants, type WikiPlant } from "./wikiData"
 const SPECIES_ALIASES: Array<{ wikiSlug: string; needles: string[] }> = [
   { wikiSlug: "سانسوریا", needles: ["سانسوریا", "sansevieria", "snake plant", "snake-plant"] },
   { wikiSlug: "پتوس", needles: ["پتوس", "پوتوس", "pothos"] },
-  { wikiSlug: "زامیفولیا", needles: ["زامیفولیا", "zz plant", "zz-plant"] },
-  { wikiSlug: "برگ-انجیری", needles: ["برگ انجیری", "مونسترا", "monstera"] },
+  { wikiSlug: "زامیفولیا", needles: ["زامیفولیا", "زاموفیلیا", "zz plant", "zz-plant"] },
+  { wikiSlug: "برگ-انجیری", needles: ["برگ انجیری", "مونسترا", "مانسترا", "monstera"] },
   { wikiSlug: "فیکوس-لیراتا", needles: ["فیکوس لیراتا", "برگ ویولونی", "برگ ویلونی", "fiddle leaf"] },
-  { wikiSlug: "فیکوس", needles: ["فیکوس الاستیکا", "فیکوس بلک", "فیکوس شرابی", "rubber tree", "ficus"] },
+  { wikiSlug: "فیکوس", needles: ["فیکوس الاستیکا", "فیکوس بلک", "فیکوس شرابی", "rubber tree"] },
+  { wikiSlug: "بنجامین", needles: ["بنجامین", "فیکوس بنجامین", "benjamina", "weeping fig"] },
   { wikiSlug: "آگلونما", needles: ["آگلونما", "aglaonema"] },
   { wikiSlug: "یوکا", needles: ["یوکا", "yucca"] },
   { wikiSlug: "دیفن-باخیا", needles: ["دیفن باخیا", "dieffenbachia"] },
@@ -17,6 +18,15 @@ const SPECIES_ALIASES: Array<{ wikiSlug: string; needles: string[] }> = [
   { wikiSlug: "اسپاتی-فیلوم", needles: ["اسپاتی فیلوم", "اسپاتی", "peace lily", "spathiphyllum"] },
   { wikiSlug: "گندمی", needles: ["گندمی", "spider plant"] },
   { wikiSlug: "برگ-عبایی", needles: ["برگ عبایی", "aspidistra", "cast iron"] },
+  { wikiSlug: "سینگونیوم", needles: ["سینگونیوم", "پنجه غازی", "syngonium"] },
+  { wikiSlug: "کالاتیا", needles: ["کالاتیا", "گیاه دعاگو", "calathea"] },
+  { wikiSlug: "کروتون", needles: ["کروتون", "croton"] },
+  { wikiSlug: "ارکیده", needles: ["ارکیده", "فالانوپسیس", "orchid", "phalaenopsis"] },
+  { wikiSlug: "آلوئه-ورا", needles: ["آلوئه ورا", "aloe vera"] },
+  { wikiSlug: "نخل-مرداب", needles: ["نخل مرداب", "پنجه کلاغی", "umbrella palm"] },
+  { wikiSlug: "بنسای", needles: ["بنسای", "بونسای", "جنسینگ", "bonsai"] },
+  { wikiSlug: "حسن-یوسف", needles: ["حسن یوسف", "coleus"] },
+  { wikiSlug: "آنتوریوم", needles: ["آنتوریوم", "فلامینگو", "anthurium"] },
 ]
 
 function norm(s: string): string {

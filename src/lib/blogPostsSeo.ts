@@ -73,8 +73,8 @@ export const seoBlogPosts: BlogPostInput[] = [
   {
     slug: "snake-plant-care",
     lang: "en",
-    title: "Snake Plant Care at Home",
-    description: "Snake plant care means dry mix, open drainage, and indirect light. Learn why leaves go mushy, when to water, and how to divide pups without rotting the rhizome.",
+    title: "How to Care for Snake Plant: Light, Water & Soil Guide",
+    description: "Wondering how to care for a snake plant indoors? Learn exact watering intervals, low vs. bright light placement, porous soil drainage, and how to stop root rot.",
     category: "Plants",
     categoryEn: "plants",
     publishedAt: "September 12, 2026",
@@ -172,8 +172,8 @@ export const seoBlogPosts: BlogPostInput[] = [
   {
     slug: "pothos-care",
     lang: "en",
-    title: "Pothos Care in Soil and Water",
-    description: "Pothos care is bright indirect light, evenly moist mix, and cuts above a node. Learn why variegation fades, when to take cuttings, and how to grow a bushier vine.",
+    title: "How to Care for Pothos: Light, Water & Propagation Guide",
+    description: "Learn how to care for pothos indoors in soil or water: ideal light for golden variegation, watering cues, node propagation, and keeping trailing vines bushy.",
     category: "Plants",
     categoryEn: "plants",
     publishedAt: "September 13, 2026",
@@ -254,8 +254,8 @@ export const seoBlogPosts: BlogPostInput[] = [
   {
     slug: "zz-plant-care",
     lang: "en",
-    title: "ZZ Plant Care Indoors",
-    description: "ZZ plant care is patient watering and sharp drainage. Potato-like rhizomes store water, so yellow stems are usually rot, not thirst. Light for offices and a gritty mix explained.",
+    title: "How to Care for ZZ Plant: Easy Indoor Care & Light Guide",
+    description: "Complete ZZ plant indoor care guide: learn how often to water rhizomes, low-light office placement, gritty soil drainage, and how to stop yellow stems.",
     category: "Plants",
     categoryEn: "plants",
     publishedAt: "September 14, 2026",
@@ -289,8 +289,8 @@ export const seoBlogPosts: BlogPostInput[] = [
   {
     slug: "نگهداری-برگ-انجیری",
     lang: "fa",
-    title: "راهنمای نگهداری برگ انجیری (مونسترا) و باز شدن برگ",
-    description: "نگهداری برگ انجیری یعنی نور روشن، قیم برای ریشه هوایی و خاک قطعه‌قطعه. بفهمید چرا برگ سوراخ نمی‌شود، کی زرد می‌شود و چطور گیاه را بالا بفرستید.",
+    title: "نگهداری گل برگ انجیری (مانسترا / مونسترا) و باز شدن برگ",
+    description: "نگهداری گل برگ انجیری مانسترا یعنی نور روشن، قیم برای ریشه هوایی و خاک سبک. بفهمید چرا برگ مانسترا سوراخ نمی‌شود، کی زرد می‌شود و چطور هدایتش کنید.",
     category: "معرفی گیاهان",
     categoryEn: "plants",
     publishedAt: "۲۴ شهریور ۱۴۰۵",
@@ -298,10 +298,10 @@ export const seoBlogPosts: BlogPostInput[] = [
     author: "علی سبزواری",
     icon: "Leaf",
     gradient: "from-lime-400 to-green-700",
-    keywords: ["نگهداری برگ انجیری", "مونسترا", "برگ انجیری سوراخ", "قیم مونسترا", "جالیز"],
+    keywords: ["نگهداری برگ انجیری", "گل برگ انجیری مانسترا", "مانسترا", "مونسترا", "برگ انجیری سوراخ", "قیم مونسترا", "جالیز"],
     content: `
       <p class="${lead}">
-        نگهداری برگ انجیری یا مونسترا دلیچوسا برای کسی است که نور واقعی دارد. سوراخ و بریدگی برگ نشانه بلوغ در نور کافی است، نه کود جادویی. در راهرو تاریک فقط ساقه دراز و برگ کامل کوچک می‌گیرید.
+        نگهداری گل برگ انجیری مانسترا (مونسترا دلیچوسا) برای کسی است که نور واقعی دارد. سوراخ و بریدگی برگ نشانه بلوغ در نور کافی است، نه کود جادویی. در راهرو تاریک فقط ساقه دراز و برگ کامل کوچک می‌گیرید.
       </p>
       <h2 class="${h2}">نور برای فنستره شدن</h2>
       <p class="${p}">
@@ -332,8 +332,8 @@ export const seoBlogPosts: BlogPostInput[] = [
   {
     slug: "monstera-care",
     lang: "en",
-    title: "Monstera Deliciosa Care",
-    description: "Monstera care needs bright light, a pole for aerial roots, and a chunky mix. Learn why leaves will not split, when yellowing is normal, and how to train the plant upward.",
+    title: "How to Care for Monstera Deliciosa: Light, Splits & Soil",
+    description: "Learn how to care for Monstera deliciosa indoors: bright filtered light for leaf fenestration, aerial root moss poles, chunky aroid soil, and watering tips.",
     category: "Plants",
     categoryEn: "plants",
     publishedAt: "September 15, 2026",
@@ -413,7 +413,7 @@ export const seoBlogPosts: BlogPostInput[] = [
   {
     slug: "balcony-plants-iran",
     lang: "en",
-    title: "Balcony Plants for Hot, Windy Apartments",
+    title: "Best Balcony Plants for Hot, Windy Apartments (Care Guide)",
     description: "Balcony plants in hot climates must handle west sun and wind. Learn which species fit south versus shaded balconies and how to harden off indoor plants without scorching leaves.",
     category: "Plants",
     categoryEn: "plants",
@@ -502,7 +502,7 @@ export const seoBlogPosts: BlogPostInput[] = [
   {
     slug: "growing-herbs-indoors",
     lang: "en",
-    title: "Growing Basil in a Windowsill Pot",
+    title: "How to Grow Basil Indoors on a Windowsill Without Wilting",
     description: "Growing basil indoors needs strong light, pinching above a node, and draining mix. Keep mint in its own pot, boost north windows with a lamp, and do not confuse this with hydroponics.",
     category: "Tutorials",
     categoryEn: "tutorials",
@@ -591,7 +591,7 @@ export const seoBlogPosts: BlogPostInput[] = [
   {
     slug: "white-mold-on-potting-soil",
     lang: "en",
-    title: "White Mold on Potting Soil",
+    title: "White Mold on Potting Soil: Why It Grows & How to Fix It",
     description: "White mold on potting soil means lasting moisture and still air—not necessarily fungus gnats. Scrape the surface, water less, and learn when the whole mix must be replaced.",
     category: "Care",
     categoryEn: "care",
@@ -680,7 +680,7 @@ export const seoBlogPosts: BlogPostInput[] = [
   {
     slug: "terracotta-vs-plastic-pots",
     lang: "en",
-    title: "Terracotta vs Plastic Pots",
+    title: "Terracotta vs Plastic Pots: Which Is Best for Houseplants?",
     description: "Choose terracotta vs plastic by how fast you want the mix to dry. Snake plants often like clay; calatheas often like plastic. Do not confuse cachepots, size, and drainage with a soil change.",
     category: "Tutorials",
     categoryEn: "tutorials",
@@ -767,7 +767,7 @@ export const seoBlogPosts: BlogPostInput[] = [
   {
     slug: "watering-plants-while-away",
     lang: "en",
-    title: "Watering Plants While You Travel",
+    title: "How to Water Houseplants While Traveling Without Root Rot",
     description: "Watering plants while away means a plan for three days, a week, or longer. Water deeply before you leave, ease harsh light, and skip inverted bottles that dump a flood into the pot.",
     category: "Care",
     categoryEn: "care",
@@ -843,7 +843,7 @@ export const seoBlogPosts: BlogPostInput[] = [
       </p>
       <h2 class="${h2}">گل را بعد از پژمردگی ببریم؟</h2>
       <p class="${p}">
-        اسپات قهوه‌ای اسپاتی را از قاعده ساقه گل جدا کنید تا انرژی به برگ برگردد. گل خشک بنفشه را با دست از دمگل بپیچید نه اینکه برگ سالم را بکشید. آنتوریوم اسپات رنگ‌پریده را همین‌طور حذف کنید؛ اسپات سبز لزوماً بیماری نیست و گاهی نور کم است.
+        اسپات قهوه‌ای <a href="/wiki/اسپاتی-فیلوم">اسپاتی فیلوم</a> را از قاعده ساقه گل جدا کنید تا انرژی به برگ برگردد. گل خشک بنفشه و <a href="/wiki/کالانکوئه">گل کالانکوئه</a> را با احتیاط جدا کنید تا شاخه سالم آسیب نبیند. اسپات رنگ‌پریده <a href="/wiki/آنتوریوم">گل آنتوریوم</a> را نیز همین‌طور حذف کنید؛ اسپات سبز لزوماً بیماری نیست و گاهی نشانه نور کم است.
       </p>
       <h2 class="${h2}">چرا غنچه می‌ریزد؟</h2>
       <p class="${p}">
@@ -854,7 +854,7 @@ export const seoBlogPosts: BlogPostInput[] = [
   {
     slug: "flowering-houseplants",
     lang: "en",
-    title: "Flowering Houseplants for Indoors",
+    title: "Best Flowering Houseplants Indoors & Why Blooms Fail",
     description: "Flowering houseplants such as peace lily, African violet, and anthurium need more precise light and moisture than a snake plant. Learn why they will not bloom and how not to rot the crown.",
     category: "Plants",
     categoryEn: "plants",
