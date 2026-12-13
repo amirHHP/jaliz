@@ -120,6 +120,7 @@ export function LandingPage() {
               </Link>
               <Link
                 href="/register"
+                rel="nofollow"
                 className="inline-flex justify-center items-center gap-2 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 px-5 py-3.5 text-sm font-semibold transition-all w-full"
               >
                 <UserPlus className="h-4 w-4 text-emerald-600" />
@@ -127,6 +128,7 @@ export function LandingPage() {
               </Link>
               <Link
                 href="/login"
+                rel="nofollow"
                 className="text-xs text-slate-400 hover:text-slate-600 transition-colors py-1"
               >
                 {t("landing_cta_login_hint")}
@@ -278,6 +280,7 @@ export function LandingPage() {
             {isLastSlide && (
               <Link
                 href="/login"
+                rel="nofollow"
                 className="text-xs font-medium text-slate-400 hover:text-slate-600 transition-colors px-2 py-1"
               >
                 {t("landing_cta_secondary")}

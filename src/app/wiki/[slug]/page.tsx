@@ -328,7 +328,7 @@ export default async function WikiPlantDetailPage({ params }: Props) {
               asChild
               className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-sm text-xs font-bold h-10 px-4 flex items-center gap-2"
             >
-              <Link href={addGardenHref}>
+              <Link href={addGardenHref} rel="nofollow">
                 <PlusCircle className="h-4 w-4" />
                 <span>افزودن به باغچه من (یادآور آبیاری)</span>
               </Link>
@@ -339,7 +339,7 @@ export default async function WikiPlantDetailPage({ params }: Props) {
               variant="outline"
               className="border-slate-200 text-slate-700 hover:text-emerald-700 hover:bg-emerald-50 rounded-xl text-xs font-semibold h-10 px-4 flex items-center gap-2"
             >
-              <Link href={marketplaceHref}>
+              <Link href={marketplaceHref} rel="nofollow">
                 <Store className="h-4 w-4 text-emerald-600" />
                 <span>خرید و فروش در بازارچه</span>
               </Link>

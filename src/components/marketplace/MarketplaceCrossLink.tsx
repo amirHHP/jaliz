@@ -87,6 +87,7 @@ export function MarketplaceCrossLink({
               </div>
               <Link
                 href={`/marketplace?query=${encodeURIComponent(topicMatch.query)}`}
+                rel="nofollow"
                 className="text-xs font-semibold text-emerald-700 hover:text-emerald-800 flex items-center gap-1"
               >
                 <span>مشاهده همه</span>
@@ -108,7 +109,7 @@ export function MarketplaceCrossLink({
                 return (
                   <Link
                     key={listing.id}
-                    href={`/marketplace?open=${encodeURIComponent(listing.id)}`}
+                    href={`/marketplace/${listing.id}`}
                     className="group rounded-2xl border border-slate-200/80 bg-white p-2.5 shadow-sm hover:shadow-md hover:border-emerald-300 transition-all flex flex-col"
                   >
                     <div className="relative h-28 w-full rounded-xl bg-slate-100 overflow-hidden mb-2">
@@ -162,6 +163,7 @@ export function MarketplaceCrossLink({
             >
               <Link
                 href={`/marketplace?query=${encodeURIComponent(topicMatch.query)}`}
+                rel="nofollow"
                 className="flex items-center justify-center gap-1.5"
               >
                 <Store className="h-4 w-4" />
@@ -177,6 +179,7 @@ export function MarketplaceCrossLink({
             >
               <Link
                 href="/marketplace?action=new"
+                rel="nofollow"
                 className="flex items-center justify-center gap-1.5"
               >
                 <PlusCircle className="h-4 w-4 text-emerald-600" />

@@ -265,6 +265,7 @@ export function Header() {
                   <div className="p-1.5">
                     <Link
                       href="/marketplace?action=new"
+                      rel="nofollow"
                       prefetch={false}
                       role="menuitem"
                       onClick={() => {
@@ -394,6 +395,7 @@ export function Header() {
               </button>
               <Link
                 href="/login"
+                rel="nofollow"
                 prefetch={false}
                 className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-foreground hover:text-emerald-700 dark:hover:text-emerald-400 px-2.5 sm:px-3 py-1.5 rounded-full hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition-colors"
               >
@@ -402,6 +404,7 @@ export function Header() {
               </Link>
               <Link
                 href="/register"
+                rel="nofollow"
                 prefetch={false}
                 className="hidden sm:inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium bg-emerald-600 text-white hover:bg-emerald-700 px-3 py-1.5 rounded-full shadow-sm transition-colors"
               >
@@ -426,6 +429,7 @@ export function Header() {
                     <div className="p-1.5">
                       <Link
                         href="/register"
+                        rel="nofollow"
                         prefetch={false}
                         role="menuitem"
                         onClick={() => setMenuOpen(false)}

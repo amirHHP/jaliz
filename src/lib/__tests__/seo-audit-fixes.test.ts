@@ -157,4 +157,25 @@ describe("SEO audit fixes", () => {
     const rootLayout = await import("@/app/layout")
     expect(rootLayout.metadata.alternates?.canonical).toBeUndefined()
   })
+
+  it("blocks parameterized marketplace crawl traps in robots.txt and avoids ?open= cross-links", async () => {
+    const robotsMod = await import("@/app/robots")
+    const config = robotsMod.default()
+    const rules = Array.isArray(config.rules) ? config.rules : [config.rules]
+    const disallowed = rules.flatMap((r) =>
+      Array.isArray(r.disallow) ? r.disallow : r.disallow ? [r.disallow] : []
+    )
+
+    expect(disallowed).toContain("/*?query=")
+    expect(disallowed).toContain("/*?open=")
+    expect(disallowed).toContain("/*?action=")
+    expect(disallowed).not.toContain("/marketplace")
+
+    const crossLinkSrc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/components/marketplace/MarketplaceCrossLink.tsx"),
+      "utf8"
+    )
+    expect(crossLinkSrc).not.toContain("/marketplace?open=")
+    expect(crossLinkSrc).toContain("/marketplace/${listing.id}")
+  })
 })

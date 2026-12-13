@@ -46,6 +46,7 @@ export function PromoBanner() {
     >
       <Link
         href="/register"
+        rel="nofollow"
         className="flex-1 flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-3 text-center hover:opacity-95 transition-opacity py-0.5 cursor-pointer"
       >
         <span className="inline-flex items-center gap-1.5">

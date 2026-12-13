@@ -258,7 +258,7 @@ export function BlogPostClient({
               </p>
               <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
                 <Button asChild size="lg" className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-md shadow-emerald-200">
-                  <Link href="/register">
+                  <Link href="/register" rel="nofollow">
                     {isRtl ? "ساخت حساب کاربری رایگان" : "Create a Free Account"}
                   </Link>
                 </Button>
@@ -307,7 +307,7 @@ export function BlogPostClient({
               </div>
               <p className="text-xs sm:text-sm text-slate-600">
                 {isRtl
-                  ? "مشخصات نوری، جدول آبیاری، خاک مناسب و بررسی سمیت ۱۵ گیاه محبوب آپارتمانی را در دانشنامه جالیز ببینید."
+                  ? "مشخصات نوری، جدول آبیاری، خاک مناسب و بررسی سمیت ۲۵ گیاه محبوب آپارتمانی را در دانشنامه جالیز ببینید."
                   : "Browse full care specs, watering schedules, and pet safety profiles for popular houseplants."}
               </p>
             </div>
