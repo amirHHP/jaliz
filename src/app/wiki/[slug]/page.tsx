@@ -9,6 +9,7 @@ import {
   WikiPlant,
 } from "@/lib/wikiData"
 import { blogPosts, type BlogPost } from "@/lib/blogData"
+import { getEnglishWikiSlugForPersianSlug } from "@/lib/wikiEnglish"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import {
@@ -90,6 +91,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const fullOgTitle = `${title} | جالیز`
   const description = plant.description.slice(0, 160)
   const canonical = `${SITE_URL}/wiki/${encodeURIComponent(plant.slug)}`
+  const enSlug = getEnglishWikiSlugForPersianSlug(plant.slug)
   const imageUrl = `${SITE_URL}${plant.coverImage}`
   const persianAliases = (plant.alternateSlugs || []).filter((s) => /[\u0600-\u06FF]/.test(s))
 
@@ -111,6 +113,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     ],
     alternates: {
       canonical,
+      languages: enSlug
+        ? {
+            "fa-IR": canonical,
+            en: `${SITE_URL}/en/wiki/${enSlug}`,
+            "x-default": canonical,
+          }
+        : {
+            "fa-IR": canonical,
+            "x-default": canonical,
+          },
     },
     openGraph: {
       title: fullOgTitle,

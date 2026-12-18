@@ -1,6 +1,7 @@
 "use client"
 
 import React, { createContext, useContext, useState, useEffect } from "react"
+import { usePathname } from "next/navigation"
 
 export type Language = "en" | "fa"
 
@@ -1034,7 +1035,10 @@ interface LanguageContextType {
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined)
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname()
   const [language, setLanguage] = useState<Language>("fa")
+  const isEnglishRoute = pathname?.startsWith("/en") ?? false
+  const effectiveLanguage: Language = isEnglishRoute ? "en" : language
 
   useEffect(() => {
     // Read from localStorage if available
@@ -1046,26 +1050,28 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   useEffect(() => {
-    // Save preference and update document direction
-    localStorage.setItem("jaliz-lang", language)
-    document.documentElement.dir = language === "fa" ? "rtl" : "ltr"
-    document.documentElement.lang = language
+    // Save user preference only when not overridden by an explicit /en route
+    if (!isEnglishRoute) {
+      localStorage.setItem("jaliz-lang", language)
+    }
+    document.documentElement.dir = effectiveLanguage === "fa" ? "rtl" : "ltr"
+    document.documentElement.lang = effectiveLanguage
 
-    if (language === "fa") {
+    if (effectiveLanguage === "fa") {
       document.body.style.fontFamily = "var(--font-vazirmatn), ui-sans-serif, system-ui, sans-serif"
       document.documentElement.style.setProperty("--font-sans", "var(--font-vazirmatn)")
     } else {
       document.body.style.fontFamily = ""
       document.documentElement.style.setProperty("--font-sans", "var(--font-geist-sans)")
     }
-  }, [language])
+  }, [language, effectiveLanguage, isEnglishRoute])
 
   const t = (key: TranslationKey): string => {
-    return translations[language][key] || translations.en[key]
+    return translations[effectiveLanguage][key] || translations.en[key]
   }
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, t }}>
+    <LanguageContext.Provider value={{ language: effectiveLanguage, setLanguage, t }}>
       {children}
     </LanguageContext.Provider>
   )

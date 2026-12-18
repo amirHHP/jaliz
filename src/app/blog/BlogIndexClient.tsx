@@ -19,8 +19,9 @@ import {
   BookOpenCheck
 } from "lucide-react"
 
-export function BlogIndexClient() {
-  const { language } = useLanguage()
+export function BlogIndexClient({ forcedLang }: { forcedLang?: "fa" | "en" } = {}) {
+  const { language: ctxLanguage } = useLanguage()
+  const language = forcedLang ?? ctxLanguage
   const [searchQuery, setSearchQuery] = useState("")
   const [activeCategory, setActiveCategory] = useState("all")
 
@@ -59,7 +60,11 @@ export function BlogIndexClient() {
   const isRtl = language === "fa"
 
   return (
-    <div className="min-h-screen bg-[#fcfaf8] selection:bg-emerald-200 selection:text-emerald-900">
+    <div
+      className="min-h-screen bg-[#fcfaf8] selection:bg-emerald-200 selection:text-emerald-900"
+      dir={isRtl ? "rtl" : "ltr"}
+      lang={language}
+    >
       <Header />
 
       <section className="relative overflow-hidden bg-gradient-to-br from-emerald-50 via-white to-teal-50 border-b border-emerald-100/50 py-12 md:py-16">
@@ -72,13 +77,21 @@ export function BlogIndexClient() {
             {language === "fa" ? "دانستنی‌های سبز جالیز" : "Jaliz Green Magazine"}
           </div>
           <h1 className="text-3xl md:text-5xl font-black text-slate-900 tracking-tight leading-tight">
-            {language === "fa" ? "مقالات آموزشی و راهنمای باغبانی 🌿" : "Gardening Articles & Guides 🌿"}
+            {language === "fa" ? "مقالات آموزشی و راهنمای باغبانی 🌿" : "Houseplant Care Blog & Guides 🌿"}
           </h1>
           <p className="text-slate-600 max-w-xl mx-auto text-sm md:text-base leading-relaxed">
             {language === "fa"
               ? "مجموعه‌ای از مقالات ساده، علمی و کاربردی برای نگهداری از گیاهان آپارتمانی، رشد بهتر آن‌ها و برطرف کردن مشکلات متداول."
-              : "A curated collection of simple, science-backed guides to help you care for your houseplants, improve growth, and solve common issues."}
+              : "Science-backed indoor plant care guides covering watering schedules, lighting, propagation, pest fixes, and soil mixes."}
           </p>
+          <div>
+            <Link
+              href={language === "fa" ? "/en/blog" : "/blog"}
+              className="inline-flex items-center gap-1.5 rounded-full bg-white border border-emerald-200 px-3.5 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
+            >
+              {language === "fa" ? "Browse English Plant Guides →" : "← مطالعه مقالات فارسی"}
+            </Link>
+          </div>
         </div>
       </section>
 
@@ -217,17 +230,17 @@ export function BlogIndexClient() {
           </div>
           <div className="flex flex-wrap gap-2 shrink-0">
             <Button asChild variant="outline" size="sm" className="rounded-xl border-emerald-300 text-emerald-800 hover:bg-emerald-50 font-bold text-xs">
-              <Link href="/wiki">
+              <Link href={language === "fa" ? "/wiki" : "/en/wiki"}>
                 {language === "fa" ? "دانشنامه گیاهان" : "Plant Encyclopedia"}
               </Link>
             </Button>
             <Button asChild variant="outline" size="sm" className="rounded-xl border-emerald-300 text-emerald-800 hover:bg-emerald-50 font-bold text-xs">
-              <Link href="/plants/finder">
+              <Link href={language === "fa" ? "/plants/finder" : "/en/plant-finder"}>
                 {language === "fa" ? "انتخاب گیاه مناسب" : "Plant Finder Quiz"}
               </Link>
             </Button>
             <Button asChild size="sm" className="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs">
-              <Link href="/plants/diagnose">
+              <Link href={language === "fa" ? "/plants/diagnose" : "/en/diagnose"}>
                 {language === "fa" ? "تشخیص بیماری با AI" : "AI Diagnosis"}
               </Link>
             </Button>

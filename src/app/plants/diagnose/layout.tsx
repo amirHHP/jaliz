@@ -9,6 +9,11 @@ export const metadata: Metadata = {
     "با بارگذاری یک عکس از برگ گیاه، هوش مصنوعی جالیز در چند ثانیه نوع بیماری، علت زرد شدن یا لکه‌ها و روش درمان قطعی را به شما اعلام می‌کند.",
   alternates: {
     canonical: "/plants/diagnose",
+    languages: {
+      "fa-IR": `${SITE_URL}/plants/diagnose`,
+      en: `${SITE_URL}/en/diagnose`,
+      "x-default": `${SITE_URL}/plants/diagnose`,
+    },
   },
   keywords: [
     "تشخیص بیماری گیاه با عکس",

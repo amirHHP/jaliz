@@ -44,6 +44,7 @@ interface BlogPostClientProps {
   relatedPosts: BlogPost[]
   coverImage?: string
   matchingWikiPlant?: MatchingWikiSummary
+  matchingEnglishWikiSlug?: string
   alternatePost?: AlternatePostLink
 }
 
@@ -52,6 +53,7 @@ export function BlogPostClient({
   relatedPosts,
   coverImage,
   matchingWikiPlant,
+  matchingEnglishWikiSlug,
   alternatePost,
 }: BlogPostClientProps) {
   const { status } = useAuth()
@@ -218,7 +220,7 @@ export function BlogPostClient({
                 size="lg"
                 className="rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black shadow-lg shadow-emerald-950/40 hover:scale-[1.02] transition-transform"
               >
-                <Link href="/plants/diagnose" className="flex items-center justify-center gap-2">
+                <Link href={isRtl ? "/plants/diagnose" : "/en/diagnose"} className="flex items-center justify-center gap-2">
                   <Camera className="h-4 w-4" />
                   <span>{isRtl ? "اسکن و تشخیص آنلاین گیاه" : "Diagnose Plant Now"}</span>
                 </Link>
@@ -229,9 +231,9 @@ export function BlogPostClient({
                 size="sm"
                 className="rounded-2xl border-white/20 bg-white/5 hover:bg-white/10 text-white text-xs"
               >
-                <Link href="/marketplace" className="flex items-center justify-center gap-2">
+                <Link href={isRtl ? "/marketplace" : "/en/plant-finder"} className="flex items-center justify-center gap-2">
                   <Store className="h-3.5 w-3.5" />
-                  <span>{isRtl ? "خرید و فروش در بازارچه" : "Browse Marketplace"}</span>
+                  <span>{isRtl ? "خرید و فروش در بازارچه" : "Try Indoor Plant Finder"}</span>
                 </Link>
               </Button>
             </div>
@@ -263,7 +265,7 @@ export function BlogPostClient({
                   </Link>
                 </Button>
                 <Button asChild variant="outline" size="lg" className="rounded-full border-slate-200 bg-white text-slate-600 hover:text-emerald-700 hover:border-emerald-300">
-                  <Link href="/blog">
+                  <Link href={isRtl ? "/blog" : "/en/blog"}>
                     {isRtl ? "مطالعه سایر مقالات" : "Back to Blog"}
                   </Link>
                 </Button>
@@ -288,11 +290,20 @@ export function BlogPostClient({
               <p className="text-xs text-slate-500">
                 {isRtl
                   ? `نگهداری ${matchingWikiPlant.difficulty} • دوره آبیاری پیشنهادی: هر ${matchingWikiPlant.defaultIntervalDays} روز`
-                  : `Difficulty: ${matchingWikiPlant.difficulty} • Watering every ${matchingWikiPlant.defaultIntervalDays} days`}
+                  : `Watering interval: every ${matchingWikiPlant.defaultIntervalDays} days • Full light & pet safety guide`}
               </p>
             </div>
             <Button asChild variant="outline" className="rounded-2xl border-emerald-300 text-emerald-800 hover:bg-emerald-50 font-bold text-xs shrink-0">
-              <Link href={`/wiki/${encodeURIComponent(matchingWikiPlant.slug)}`} className="flex items-center gap-1.5">
+              <Link
+                href={
+                  isRtl
+                    ? `/wiki/${encodeURIComponent(matchingWikiPlant.slug)}`
+                    : matchingEnglishWikiSlug
+                    ? `/en/wiki/${matchingEnglishWikiSlug}`
+                    : "/en/wiki"
+                }
+                className="flex items-center gap-1.5"
+              >
                 <span>{isRtl ? "مشاهده شناسنامه گیاه" : "View Plant Profile"}</span>
                 {isRtl ? <ArrowLeft className="h-3.5 w-3.5" /> : <ArrowRight className="h-3.5 w-3.5" />}
               </Link>
@@ -308,11 +319,11 @@ export function BlogPostClient({
               <p className="text-xs sm:text-sm text-slate-600">
                 {isRtl
                   ? "مشخصات نوری، جدول آبیاری، خاک مناسب و بررسی سمیت ۲۵ گیاه محبوب آپارتمانی را در دانشنامه جالیز ببینید."
-                  : "Browse full care specs, watering schedules, and pet safety profiles for popular houseplants."}
+                  : "Browse full care specs, watering schedules, and pet safety profiles for 25 popular houseplants."}
               </p>
             </div>
             <Button asChild variant="outline" className="rounded-2xl border-emerald-300 text-emerald-800 hover:bg-emerald-50 font-bold text-xs shrink-0">
-              <Link href="/wiki" className="flex items-center gap-1.5">
+              <Link href={isRtl ? "/wiki" : "/en/wiki"} className="flex items-center gap-1.5">
                 <span>{isRtl ? "ورود به دانشنامه گیاهان" : "Browse Plant Wiki"}</span>
                 {isRtl ? <ArrowLeft className="h-3.5 w-3.5" /> : <ArrowRight className="h-3.5 w-3.5" />}
               </Link>

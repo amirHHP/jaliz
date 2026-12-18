@@ -17,6 +17,11 @@ export const metadata: Metadata = {
   ],
   alternates: {
     canonical: "/blog",
+    languages: {
+      "fa-IR": `${SITE_URL}/blog`,
+      en: `${SITE_URL}/en/blog`,
+      "x-default": `${SITE_URL}/blog`,
+    },
   },
   openGraph: {
     title: "مقالات نگهداری گیاهان آپارتمانی | جالیز",

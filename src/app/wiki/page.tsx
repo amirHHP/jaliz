@@ -25,6 +25,11 @@ export const metadata: Metadata = {
   ],
   alternates: {
     canonical: `${SITE_URL}/wiki`,
+    languages: {
+      "fa-IR": `${SITE_URL}/wiki`,
+      en: `${SITE_URL}/en/wiki`,
+      "x-default": `${SITE_URL}/wiki`,
+    },
   },
   openGraph: {
     title: "دانشنامه و راهنمای جامع گیاهان آپارتمانی | جالیز",

@@ -10,6 +10,7 @@ import {
 } from "@/lib/blogTopics"
 import { generateHowToSchema, isTutorialPost } from "@/lib/blogHowTo"
 import { getBlogCoverImage, getMatchingWikiPlantForPost } from "@/lib/seo-links"
+import { getEnglishWikiSlugForPersianSlug } from "@/lib/wikiEnglish"
 
 interface Props {
   params: Promise<{ slug: string }>
@@ -37,15 +38,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const alternate = getAlternatePost(post, blogPosts)
   const coverImage = getBlogCoverImage(post)
   const coverImageUrl = `${BLOG_SITE_URL}${coverImage}`
+  const isEn = post.lang === "en"
+  const fullSocialTitle = isEn ? `${post.title} | Jaliz` : `${post.title} | جالیز`
 
-  const languages: Record<string, string> =
-    post.lang === "fa"
-      ? { "fa-IR": canonical, "x-default": canonical }
-      : { "en-US": canonical }
+  const languages: Record<string, string> = isEn
+    ? { en: canonical }
+    : { "fa-IR": canonical, "x-default": canonical }
 
   if (alternate && alternate.lang !== post.lang) {
     const altUrl = blogCanonicalUrl(alternate.slug)
     if (alternate.lang === "en") {
+      languages["en"] = altUrl
       languages["en-US"] = altUrl
     } else {
       languages["fa-IR"] = altUrl
@@ -54,7 +57,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   return {
-    title: post.title,
+    title: isEn ? { absolute: fullSocialTitle } : post.title,
     description,
     keywords: post.keywords,
     alternates: {
@@ -62,12 +65,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       languages,
     },
     openGraph: {
-      title: post.title,
+      title: fullSocialTitle,
       description,
       type: "article",
       publishedTime: post.publishedAtIso,
       authors: [post.author],
-      locale: post.lang === "fa" ? "fa_IR" : "en_US",
+      locale: isEn ? "en_US" : "fa_IR",
+      siteName: isEn ? "Jaliz" : "جالیز",
       url: canonical,
       images: [
         {
@@ -80,7 +84,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     },
     twitter: {
       card: "summary_large_image",
-      title: post.title,
+      title: fullSocialTitle,
       description,
       images: [coverImageUrl],
     },
@@ -118,7 +122,7 @@ export default async function BlogPostPage({ params }: Props) {
       },
       publisher: {
         "@type": "Organization",
-        name: "جالیز | Jaliz",
+        name: post.lang === "en" ? "Jaliz" : "جالیز | Jaliz",
         logo: {
           "@type": "ImageObject",
           url: `${BLOG_SITE_URL}/icons/icon-192x192.png`,
@@ -132,13 +136,13 @@ export default async function BlogPostPage({ params }: Props) {
           "@type": "ListItem",
           position: 1,
           name: post.lang === "fa" ? "خانه" : "Home",
-          item: BLOG_SITE_URL,
+          item: post.lang === "en" ? `${BLOG_SITE_URL}/en` : BLOG_SITE_URL,
         },
         {
           "@type": "ListItem",
           position: 2,
           name: post.lang === "fa" ? "وبلاگ" : "Blog",
-          item: `${BLOG_SITE_URL}/blog`,
+          item: post.lang === "en" ? `${BLOG_SITE_URL}/en/blog` : `${BLOG_SITE_URL}/blog`,
         },
         {
           "@type": "ListItem",
@@ -193,6 +197,9 @@ export default async function BlogPostPage({ params }: Props) {
                 defaultIntervalDays: matchingWiki.care.watering.defaultIntervalDays,
               }
             : undefined
+        }
+        matchingEnglishWikiSlug={
+          matchingWiki ? getEnglishWikiSlugForPersianSlug(matchingWiki.slug) : undefined
         }
         alternatePost={
           alternate

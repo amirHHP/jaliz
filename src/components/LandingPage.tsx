@@ -490,6 +490,7 @@ export function LandingPage() {
               <Link href="/plants/diagnose" className="hover:text-emerald-700">تشخیص بیماری</Link>
               <Link href="/changelog" className="hover:text-emerald-700">تغییرات</Link>
               <Link href="/privacy" className="hover:text-emerald-700">حریم خصوصی</Link>
+              <Link href="/en" className="hover:text-emerald-700 font-semibold">English</Link>
             </div>
           </footer>
         </div>

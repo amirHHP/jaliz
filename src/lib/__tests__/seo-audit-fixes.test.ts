@@ -178,4 +178,33 @@ describe("SEO audit fixes", () => {
     expect(crossLinkSrc).not.toContain("/marketplace?open=")
     expect(crossLinkSrc).toContain("/marketplace/${listing.id}")
   })
+
+  it("removes Persian brand suffix from English blog titles and registers bilingual /en routes", async () => {
+    const { generateMetadata } = await import("@/app/blog/[slug]/page")
+    const enMeta = await generateMetadata({
+      params: Promise.resolve({ slug: "pothos-care" }),
+    })
+
+    const titleObj = enMeta.title as { absolute?: string } | string
+    const resolvedTitle =
+      typeof titleObj === "string" ? titleObj : titleObj?.absolute || ""
+    expect(resolvedTitle).toContain("| Jaliz")
+    expect(resolvedTitle).not.toContain("جالیز")
+    expect(enMeta.openGraph?.locale).toBe("en_US")
+
+    const { getAllEnglishWikiPlants } = await import("@/lib/wikiEnglish")
+    const enPlants = getAllEnglishWikiPlants()
+    expect(enPlants.length).toBeGreaterThanOrEqual(25)
+    expect(new Set(enPlants.map((p) => p.enSlug)).size).toBe(enPlants.length)
+
+    const sitemapMod = await import("@/app/sitemap")
+    const entries = await sitemapMod.default()
+    const urls = entries.map((e) => e.url)
+    expect(urls.some((u) => u.endsWith("/en"))).toBe(true)
+    expect(urls.some((u) => u.endsWith("/en/diagnose"))).toBe(true)
+    expect(urls.some((u) => u.endsWith("/en/plant-finder"))).toBe(true)
+    expect(urls.some((u) => u.endsWith("/en/wiki"))).toBe(true)
+    expect(urls.some((u) => u.endsWith("/en/blog"))).toBe(true)
+    expect(urls.some((u) => u.endsWith("/en/wiki/pothos"))).toBe(true)
+  })
 })

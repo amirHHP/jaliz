@@ -14,6 +14,11 @@ export const metadata: Metadata = {
     "تشخیص آنلاین بیماری و آفت گیاهان با هوش مصنوعی، یادآور هوشمند آبیاری، دانشنامه نگهداری گیاهان آپارتمانی و بازارچه خرید و فروش گیاه و بذر.",
   alternates: {
     canonical: "/",
+    languages: {
+      "fa-IR": SITE_URL,
+      en: `${SITE_URL}/en`,
+      "x-default": SITE_URL,
+    },
   },
   openGraph: {
     type: "website",

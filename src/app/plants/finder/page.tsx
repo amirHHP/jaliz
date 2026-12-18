@@ -21,6 +21,11 @@ export const metadata: Metadata = {
   ],
   alternates: {
     canonical: "/plants/finder",
+    languages: {
+      "fa-IR": PAGE_URL,
+      en: `${SITE_URL}/en/plant-finder`,
+      "x-default": PAGE_URL,
+    },
   },
   openGraph: {
     title: "انتخاب هوشمند گیاه مناسب خانه شما | جالیز",
