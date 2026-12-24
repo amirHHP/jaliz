@@ -1,6 +1,6 @@
 "use client"
 
-import { FormEvent, useEffect, useState } from "react"
+import { FormEvent, useEffect, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Leaf, Loader2, UserPlus } from "lucide-react"
@@ -11,9 +11,41 @@ import { useLanguage } from "@/components/LanguageProvider"
 import { Button } from "@/components/ui/button"
 import { authErrorTranslationKey } from "@/lib/auth"
 
+const DRAFT_KEY = "jaliz_scanned_plant_draft"
+
+// A guest who just diagnosed a plant has a pending draft in localStorage.
+// After signing up they should land on the dashboard where it can be saved.
+function getPostAuthTarget(): string {
+  if (typeof window === "undefined") return "/plants/diagnose"
+  try {
+    return localStorage.getItem(DRAFT_KEY) ? "/" : "/plants/diagnose"
+  } catch {
+    return "/plants/diagnose"
+  }
+}
+
+function readPendingPlantName(): string | null {
+  if (typeof window === "undefined") return null
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    const name = typeof parsed?.name === "string" ? parsed.name.trim() : ""
+    return name || null
+  } catch {
+    return null
+  }
+}
+
+// localStorage is a client-only source; useSyncExternalStore lets us read it
+// after hydration without a hydration mismatch or a set-state-in-effect.
+function subscribeNoop() {
+  return () => {}
+}
+
 export default function RegisterPage() {
   const router = useRouter()
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const { sendOtp, loginWithOtp, status, user } = useAuth()
 
   const [email, setEmail] = useState("")
@@ -23,10 +55,11 @@ export default function RegisterPage() {
   const [errorKey, setErrorKey] = useState<string | null>(null)
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const draftName = useSyncExternalStore(subscribeNoop, readPendingPlantName, () => null)
 
   useEffect(() => {
     if (status === "authenticated" && user) {
-      router.replace("/plants/diagnose")
+      router.replace(getPostAuthTarget())
     }
   }, [status, user, router])
 
@@ -78,7 +111,7 @@ export default function RegisterPage() {
     try {
       await loginWithOtp(email, otpCode)
       track("Auth Register Success", { method: "otp" })
-      router.replace("/plants/diagnose")
+      router.replace(getPostAuthTarget())
     } catch (err) {
       setErrorKey(authErrorTranslationKey(err))
     } finally {
@@ -103,6 +136,17 @@ export default function RegisterPage() {
             <h1 className="text-2xl font-bold text-slate-900">{t("register_title")}</h1>
             <p className="text-slate-500 text-sm mt-1">{t("register_desc")}</p>
           </div>
+
+          {draftName && (
+            <div className="mb-5 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
+              <Leaf className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+              <p className="text-xs font-medium leading-relaxed text-emerald-800">
+                {language === "fa"
+                  ? `حساب رایگانت رو بساز تا «${draftName}» توی باغچه‌ات ذخیره بشه و یادآور آبیاریش فعال بشه.`
+                  : `Create your free account to save “${draftName}” to your garden and turn on its watering reminders.`}
+              </p>
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             <div className="space-y-2">

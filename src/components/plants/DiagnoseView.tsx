@@ -256,6 +256,9 @@ export function DiagnoseView({ forcedLocale }: { forcedLocale?: "fa" | "en" } = 
       })
       
       track("Plant Diagnose Analysis Success")
+      track("Plant Diagnose Result Viewed", {
+        guest: status !== "authenticated" || !user ? "yes" : "no",
+      })
       setStep(2)
     } catch (error) {
       console.error("AI Diagnosis Error", error)
@@ -265,40 +268,61 @@ export function DiagnoseView({ forcedLocale }: { forcedLocale?: "fa" | "en" } = 
     }
   }
 
+  const buildPlantPayload = () => {
+    const mergedCareTips = [draft.careTips, draft.soilChangeTips].filter(Boolean).join("\n\n")
+    return {
+      name: draft.name,
+      type: draft.type || "Unknown",
+      locationType: draft.locationType,
+      lightExposure: draft.lightExposure,
+      potType: draft.potType,
+      growingMedium: draft.growingMedium,
+      hasDrainage: draft.hasDrainage,
+      lastWatered: draft.lastWatered ? new Date(draft.lastWatered) : new Date(),
+      recentlyReplanted: draft.recentlyReplanted,
+      lastSoilChange: draft.lastSoilChange ? new Date(draft.lastSoilChange) : null,
+      health: draft.health,
+      image: draft.image || null,
+      careTips: mergedCareTips || null,
+      wateringTips: draft.wateringTips || null,
+      wateringInterval: draft.wateringInterval,
+    }
+  }
+
+  const persistGuestDraft = () => {
+    const plantPayload = buildPlantPayload()
+    localStorage.setItem(
+      "jaliz_scanned_plant_draft",
+      JSON.stringify({
+        ...plantPayload,
+        lastWatered: draft.lastWatered,
+        lastSoilChange: draft.lastSoilChange || undefined,
+      }),
+    )
+    track("Plant Diagnose Guest Save Draft", { type: draft.type || "Unknown" })
+  }
+
+  // Guest primary CTA on the result screen: skip the long plant form and go
+  // straight to account creation; the AI-prefilled plant is kept as a draft.
+  const handleGuestSignupCta = () => {
+    if (status === "authenticated" && user) {
+      setStep(3)
+      return
+    }
+    persistGuestDraft()
+    track("Plant Diagnose Guest Signup CTA Clicked", { type: draft.type || "Unknown" })
+    router.push("/register")
+  }
+
   // Handle Option 1 submission: Create new plant (guests save draft → register)
   const handleCreateNewPlant = async () => {
     if (!draft.name.trim()) return
     setIsSaving(true)
     try {
-      const mergedCareTips = [draft.careTips, draft.soilChangeTips].filter(Boolean).join("\n\n")
-      const plantPayload = {
-        name: draft.name,
-        type: draft.type || "Unknown",
-        locationType: draft.locationType,
-        lightExposure: draft.lightExposure,
-        potType: draft.potType,
-        growingMedium: draft.growingMedium,
-        hasDrainage: draft.hasDrainage,
-        lastWatered: draft.lastWatered ? new Date(draft.lastWatered) : new Date(),
-        recentlyReplanted: draft.recentlyReplanted,
-        lastSoilChange: draft.lastSoilChange ? new Date(draft.lastSoilChange) : null,
-        health: draft.health,
-        image: draft.image || null,
-        careTips: mergedCareTips || null,
-        wateringTips: draft.wateringTips || null,
-        wateringInterval: draft.wateringInterval,
-      }
+      const plantPayload = buildPlantPayload()
 
       if (status !== "authenticated" || !user) {
-        localStorage.setItem(
-          "jaliz_scanned_plant_draft",
-          JSON.stringify({
-            ...plantPayload,
-            lastWatered: draft.lastWatered,
-            lastSoilChange: draft.lastSoilChange || undefined,
-          }),
-        )
-        track("Plant Diagnose Guest Save Draft", { type: draft.type || "Unknown" })
+        persistGuestDraft()
         router.push("/register")
         return
       }
@@ -539,7 +563,7 @@ export function DiagnoseView({ forcedLocale }: { forcedLocale?: "fa" | "en" } = 
               {/* Action Selection Buttons */}
               <div className="space-y-2.5">
                 <Button 
-                  onClick={() => setStep(3)}
+                  onClick={isGuest ? handleGuestSignupCta : () => setStep(3)}
                   className="w-full justify-between bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl py-5 font-bold shadow-md flex items-center"
                 >
                   <span className="flex items-center gap-2">
@@ -563,9 +587,18 @@ export function DiagnoseView({ forcedLocale }: { forcedLocale?: "fa" | "en" } = 
                 )}
 
                 {isGuest && (
-                  <p className="text-[11px] text-center text-slate-400 px-2 leading-relaxed">
-                    {t("smart_diag_guest_save_hint")}
-                  </p>
+                  <>
+                    <p className="text-[11px] text-center text-slate-400 px-2 leading-relaxed">
+                      {t("smart_diag_guest_save_hint")}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setStep(3)}
+                      className="w-full text-center text-[11px] font-medium text-emerald-700 hover:underline py-1"
+                    >
+                      {language === "fa" ? "می‌خوام مشخصات گیاه رو اول ویرایش کنم" : "Edit plant details first"}
+                    </button>
+                  </>
                 )}
 
                 <Button 

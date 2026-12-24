@@ -149,10 +149,19 @@ export function MyPlantsDashboard() {
               )}
               <div className="space-y-1 text-right sm:text-right">
                 <h3 className="text-base font-bold text-emerald-950 dark:text-emerald-100">
-                  {t("store_scan_save_draft_modal_title")} ({draftPlant.name})
+                  {draftPlant.store
+                    ? t("store_scan_save_draft_modal_title")
+                    : isRtl
+                      ? "گیاه تشخیص‌داده‌شده آمادهٔ ذخیره‌ست"
+                      : "Your diagnosed plant is ready to save"}{" "}
+                  ({draftPlant.name})
                 </h3>
                 <p className="text-xs text-slate-600 dark:text-slate-400 max-w-xl leading-relaxed">
-                  {t("store_scan_save_draft_modal_desc").replace("{store}", draftPlant.store || (isRtl ? "فروشگاه" : "the store"))}
+                  {draftPlant.store
+                    ? t("store_scan_save_draft_modal_desc").replace("{store}", draftPlant.store)
+                    : isRtl
+                      ? `«${draftPlant.name}» از گزارش تشخیص هوش مصنوعی ذخیره شد. با یک کلیک به باغچه‌ات اضافه‌اش کن تا یادآور آبیاری‌اش فعال بشه.`
+                      : `"${draftPlant.name}" was kept from your AI diagnosis report. Add it to your garden in one tap and turn on its watering reminders.`}
                 </p>
               </div>
             </div>
