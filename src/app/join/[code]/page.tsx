@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { useParams, useRouter } from "next/navigation"
 import Link from "next/link"
+import { track } from "@vercel/analytics"
 import { Header } from "@/components/Header"
 import { useAuth } from "@/components/AuthProvider"
 import { getShopByCodeAction, joinShopAction } from "@/app/actions/shop"
@@ -64,6 +65,7 @@ export default function JoinShopPage() {
         .then(async (res) => {
           if (res.success) {
             setJoined(true)
+            track("Shop Join Success", { code: shop.code })
             try {
               localStorage.removeItem("pending_shop_code")
             } catch {}

@@ -43,9 +43,12 @@ function isIOS(): boolean {
 export function InstallPrompt() {
   const { t } = useLanguage()
   const pathname = usePathname()
-  // Never cover the AI diagnosis flow with the install sheet: it competes
-  // with the upload/result screen and the signup CTA at peak intent.
-  const suppressed = pathname?.startsWith("/plants/diagnose") ?? false
+  // Never cover the AI diagnosis flow or the auth forms with the install sheet:
+  // it competes with the upload/result screen and the signup CTA at peak intent.
+  const suppressed =
+    (pathname?.startsWith("/plants/diagnose") ?? false) ||
+    (pathname?.startsWith("/register") ?? false) ||
+    (pathname?.startsWith("/login") ?? false)
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null)
   const [showBanner, setShowBanner] = useState(false)
   const [showIOSGuide, setShowIOSGuide] = useState(false)
