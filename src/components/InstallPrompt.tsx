@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useState, useEffect, useCallback, useRef } from "react"
+import { usePathname } from "next/navigation"
 import { useLanguage } from "@/components/LanguageProvider"
 import { Download, X, Share, Plus } from "lucide-react"
 import Image from "next/image"
@@ -41,6 +42,10 @@ function isIOS(): boolean {
 
 export function InstallPrompt() {
   const { t } = useLanguage()
+  const pathname = usePathname()
+  // Never cover the AI diagnosis flow with the install sheet: it competes
+  // with the upload/result screen and the signup CTA at peak intent.
+  const suppressed = pathname?.startsWith("/plants/diagnose") ?? false
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null)
   const [showBanner, setShowBanner] = useState(false)
   const [showIOSGuide, setShowIOSGuide] = useState(false)
@@ -66,6 +71,7 @@ export function InstallPrompt() {
   }, [clearShowTimer])
 
   useEffect(() => {
+    if (suppressed) return
     if (isStandalone() || isInstallPromptDismissed()) {
       dismissedRef.current = true
       return
@@ -83,9 +89,10 @@ export function InstallPrompt() {
       window.removeEventListener("beforeinstallprompt", handler)
       clearShowTimer()
     }
-  }, [scheduleShow, clearShowTimer])
+  }, [scheduleShow, clearShowTimer, suppressed])
 
   useEffect(() => {
+    if (suppressed) return
     if (isStandalone() || isInstallPromptDismissed()) {
       dismissedRef.current = true
       return
@@ -98,7 +105,7 @@ export function InstallPrompt() {
     }
 
     return () => clearShowTimer()
-  }, [scheduleShow, clearShowTimer])
+  }, [scheduleShow, clearShowTimer, suppressed])
 
   useEffect(() => {
     return () => {
@@ -135,7 +142,7 @@ export function InstallPrompt() {
     }
   }, [deferredPrompt, clearShowTimer])
 
-  if (isStandalone()) return null
+  if (isStandalone() || suppressed) return null
 
   if (showBanner && deferredPrompt) {
     return (
